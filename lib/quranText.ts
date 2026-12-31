@@ -54,6 +54,16 @@ export function hasPresentationLetters(text: string | null | undefined): boolean
   return !!text && /[\uFB50-\uFBFF\uFE80-\uFEFC]/.test(text);
 }
 
+/**
+ * Indo-Pak Quran text (quran.com text_indopak, the QUL Mushaf layouts) writes jazm as
+ * U+06E1. AlQalamQuran draws U+06E1 as a small round circle and puts the jazm of the
+ * Pakistani Mushaf, the open curl over the ل of تِلۡكَ, on U+0652. Same sign, so jazm
+ * is drawn with U+0652. Only for Indo-Pak text shown in AlQalamQuran.
+ */
+export function indoPakForAlQalam(text: string): string {
+  return text.replace(/\u06E1/g, '\u0652');
+}
+
 /** QuranEnc translation text: footnote markers like "[1]" out, then HTML. */
 export function cleanQuranEncTranslation(text: string | null | undefined): string {
   return stripHtmlFromTranslation((text || '').replace(/\[\d+\]/g, '').trim());

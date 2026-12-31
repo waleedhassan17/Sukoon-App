@@ -259,7 +259,7 @@ const FALLBACK_VERSES: Record<string, { surah: number; ayah: number; surahName: 
     { surah: 94, ayah: 5, surahName: 'Ash-Sharh', arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', english: 'Indeed, with hardship comes ease.', urdu: 'بے شک مشکل کے ساتھ آسانی ہے۔' },
   ],
   anxiety: [
-    { surah: 13, ayah: 28, surahName: 'Ar-Ra\'d', arabic: 'اَلَا بِذِكۡرِ اللّٰهِ تَطۡمَٮِٕنُّ الۡقُلُوۡبُ', english: 'Unquestionably, by the remembrance of Allāh hearts are assured.', urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.' },
+    { surah: 13, ayah: 28, surahName: 'Ar-Ra\'d', arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ', english: 'Unquestionably, by the remembrance of Allāh hearts are assured.', urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.' },
   ],
   peace: [
     { surah: 89, ayah: 27, surahName: 'Al-Fajr', arabic: 'يَا أَيَّتُهَا النَّفْسُ الْمُطْمَئِنَّةُ', english: 'O soul at peace!', urdu: 'اے مطمئن نفس!' },
@@ -292,7 +292,7 @@ const FALLBACK_VERSES: Record<string, { surah: number; ayah: number; surahName: 
     { surah: 10, ayah: 58, surahName: 'Yunus', arabic: 'بِفَضْلِ اللَّهِ وَبِرَحْمَتِهِ فَبِذَٰلِكَ فَلْيَفْرَحُوا', english: 'In the bounty of Allah and in His mercy — in that let them rejoice.', urdu: 'اللہ کے فضل اور اس کی رحمت پر خوش ہو جائیں۔' },
   ],
   trust: [
-    { surah: 65, ayah: 3, surahName: 'At-Talaq', arabic: 'وَمَنۡ يَّتَوَكَّلۡ عَلَى اللّٰهِ فَهُوَ حَسۡبُهٗ', english: 'And whoever relies upon Allāh - then He is sufficient for him.', urdu: 'اور جو شخص اللہ پر توکل کرے گا اللہ اسے کافی ہوگا۔' },
+    { surah: 65, ayah: 3, surahName: 'At-Talaq', arabic: 'وَمَنْ يَّتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهٗ', english: 'And whoever relies upon Allāh - then He is sufficient for him.', urdu: 'اور جو شخص اللہ پر توکل کرے گا اللہ اسے کافی ہوگا۔' },
   ],
   strength: [
     { surah: 8, ayah: 46, surahName: 'Al-Anfal', arabic: 'وَاصْبِرُوا ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ', english: 'And be patient. Indeed, Allah is with the patient.', urdu: 'اور صبر کرو بے شک اللہ صبر والوں کے ساتھ ہے۔' },

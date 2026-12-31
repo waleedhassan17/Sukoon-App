@@ -8,6 +8,7 @@ import {
   cleanQuranEncTranslation,
   cleanUthmaniText,
   hasPresentationLetters,
+  indoPakForAlQalam,
   standardArabicLetters,
   stripHtmlFromTranslation,
 } from '../lib/quranText';
@@ -52,6 +53,19 @@ describe('cleanUthmaniText', () => {
 
   it('maps presentation forms back to standard letters', () => {
     expect(cleanUthmaniText('\uFB50')).toBe('\u0671');
+  });
+});
+
+describe('indoPakForAlQalam', () => {
+  it('draws every jazm with U+0652, the curl AlQalamQuran gives the Pakistani Mushaf', () => {
+    expect(indoPakForAlQalam('\u062A\u0650\u0644\u06E1\u0643\u064E \u0645\u0650\u0646\u06E1')).toBe(
+      '\u062A\u0650\u0644\u0652\u0643\u064E \u0645\u0650\u0646\u0652',
+    );
+  });
+
+  it('leaves every other mark alone', () => {
+    const marks = '\u0627\u0644\u0644\u0651\u0670\u0647\u0650 \u062D\u064E\u0633\u0628\u064F\u0647\u0657 \u0615';
+    expect(indoPakForAlQalam(marks)).toBe(marks);
   });
 });
 

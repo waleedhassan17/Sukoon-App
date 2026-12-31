@@ -26,6 +26,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import Hero, { HeroBackButton } from '@/components/Hero';
 import { useFontSize } from '@/contexts/FontSizeContext';
 import { QuranService, SurahMeta } from '@/lib/quranService';
+import { indoPakForAlQalam } from '@/lib/quranText';
 import {
   getLayout,
   getPageRows,
@@ -37,7 +38,7 @@ import {
 } from '@/lib/mushafService';
 
 const { width: SW, height: SH } = Dimensions.get('window');
-const BISMILLAH = 'بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِیۡمِ';
+const BISMILLAH = indoPakForAlQalam('بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِیۡمِ');
 
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? '';
@@ -57,7 +58,7 @@ function lineChildren(w: string, markerColor: string) {
     isAyahNumber(tok) ? (
       <Text key={i} style={{ color: markerColor }}>{` ﴿${tok}﴾ `}</Text>
     ) : (
-      <Text key={i}>{(i > 0 ? ' ' : '') + tok}</Text>
+      <Text key={i}>{(i > 0 ? ' ' : '') + indoPakForAlQalam(tok)}</Text>
     )
   );
 }

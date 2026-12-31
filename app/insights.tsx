@@ -45,7 +45,7 @@ const QUOTES = [
   { arabic: 'وَنَحْنُ أَقْرَبُ إِلَيْهِ مِنْ حَبْلِ الْوَرِيدِ', english: '"And We are closer to him than his jugular vein."', ref: 'Qaf (50:16)' },
   { arabic: 'ادْعُونِي أَسْتَجِبْ لَكُمْ', english: '"Call upon Me; I will respond to you."', ref: 'Ghafir (40:60)' },
   { arabic: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا', english: '"Allah does not burden a soul beyond that it can bear."', ref: 'Al-Baqarah (2:286)' },
-  { arabic: 'اَلَا بِذِكۡرِ اللّٰهِ تَطۡمَٮِٕنُّ الۡقُلُوۡبُ', english: '"Unquestionably, by the remembrance of Allāh hearts are assured."', ref: 'Ar-Ra\'d (13:28)' },
+  { arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ', english: '"Unquestionably, by the remembrance of Allāh hearts are assured."', ref: 'Ar-Ra\'d (13:28)' },
 ];
 
 /* ─── Time Formatter ─── */

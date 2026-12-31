@@ -1254,7 +1254,7 @@ export const QuranService = {
       } catch {
         // Hardcoded fallback
         return {
-          arabic: 'اَلَا بِذِكۡرِ اللّٰهِ تَطۡمَٮِٕنُّ الۡقُلُوۡبُ',
+          arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ',
           english: 'Unquestionably, by the remembrance of Allāh hearts are assured.',
           urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.',
           surah: 13,

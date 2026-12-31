@@ -53,7 +53,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 13,
         ayah: 28,
-        arabic: 'اَلَا بِذِكۡرِ اللّٰهِ تَطۡمَٮِٕنُّ الۡقُلُوۡبُ',
+        arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ',
         english: 'Unquestionably, by the remembrance of Allāh hearts are assured.',
         urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.',
         surahName: "Ar-Ra'd",
@@ -163,7 +163,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 13,
         ayah: 28,
-        arabic: 'اَلَا بِذِكۡرِ اللّٰهِ تَطۡمَٮِٕنُّ الۡقُلُوۡبُ',
+        arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ',
         english: 'Unquestionably, by the remembrance of Allāh hearts are assured.',
         urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.',
         surahName: "Ar-Ra'd",
@@ -207,7 +207,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 65,
         ayah: 3,
-        arabic: 'وَمَنۡ يَّتَوَكَّلۡ عَلَى اللّٰهِ فَهُوَ حَسۡبُهٗ',
+        arabic: 'وَمَنْ يَّتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهٗ',
         english: 'And whoever relies upon Allāh - then He is sufficient for him.',
         urdu: 'اور جو شخص اللہ پر توکل کرے گا اللہ اسے کافی ہوگا۔',
         surahName: 'At-Talaq',

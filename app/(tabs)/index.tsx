@@ -792,7 +792,7 @@ export default function HomeScreen() {
                 </View>
 
                 <Text style={styles.closingArabic}>
-                  اَلَا بِذِكۡرِ اللّٰهِ تَطۡمَٮِٕنُّ الۡقُلُوۡبُ
+                  اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ
                 </Text>
 
                 <View style={[styles.closingQuoteLine, { backgroundColor: theme.onHeroWarm + '59' }]} />
