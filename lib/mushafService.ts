@@ -60,14 +60,18 @@ export function bannerHasBismillah(rows: MushafRow[], i: number): boolean {
   return r?.t === 's' && rows[i + 1]?.t !== 'b' && r.n !== 1 && r.n !== 9;
 }
 
-/** Map every page → the surah it belongs to (carried over on continuation pages). */
+/**
+ * Map every page → the surah it begins in: the surah of its first line, carried over from the
+ * page before unless the page opens with a banner (p45 of the 16-line edition opens with the
+ * end of Al-Baqarah, so it is Al-Baqarah's even though Aal-i-Imraan begins on it).
+ */
 export function buildPageSurahMap(layout: MushafLayout): Record<number, number> {
   const map: Record<number, number> = {};
   let current = 1;
   for (let p = 1; p <= layout.totalPages; p++) {
-    const banner = layout.pages[String(p)]?.find((r) => r.t === 's' && r.n);
-    if (banner?.n) current = banner.n;
-    map[p] = current;
+    const rows = layout.pages[String(p)] || [];
+    map[p] = rows[0]?.t === 's' && rows[0].n ? rows[0].n : current;
+    for (const r of rows) if (r.t === 's' && r.n) current = r.n;
   }
   return map;
 }
@@ -108,6 +112,79 @@ export function pageTokens(layout: MushafLayout, pageNumber: number): QuranToken
     tokenCache.set(key, rows);
   }
   return rows;
+}
+
+/** One ayah of the Mushaf: its number in the surah and its tokens, without the ayah number. */
+export interface MushafAyah {
+  n: number;
+  tokens: QuranToken[];
+}
+
+const surahStartPage = new Map<string, Map<number, number>>();
+const surahAyahCache = new Map<string, MushafAyah[]>();
+
+/** The page each surah's banner is on, in this layout. */
+function surahStarts(layout: MushafLayout): Map<number, number> {
+  const key = String(layout.linesPerPage);
+  let starts = surahStartPage.get(key);
+  if (!starts) {
+    starts = new Map();
+    for (let p = 1; p <= layout.totalPages; p++) {
+      for (const r of getPageRows(layout, p)) if (r.t === 's' && r.n && !starts.has(r.n)) starts.set(r.n, p);
+    }
+    surahStartPage.set(key, starts);
+  }
+  return starts;
+}
+
+/**
+ * A surah's ayahs as the Mushaf writes them, read off its pages (16-line by default): every
+ * token from the surah's banner to the next one, an ayah ending at its number. A sign written
+ * just before the number (the ayah-end stop, the rukūʿ ع, ۩) is the ayah's; the hizb sign ۞
+ * after a number opens the next one. Al-Fatiha's first ayah is its Bismillah. Memoised.
+ */
+export function surahAyahs(surah: number, lines = 16): MushafAyah[] {
+  const layout = getLayout(lines);
+  const key = `${layout.linesPerPage}:${surah}`;
+  const hit = surahAyahCache.get(key);
+  if (hit) return hit;
+  const ayahs: MushafAyah[] = [];
+  const start = surahStarts(layout).get(surah);
+  if (start != null) {
+    let tokens: QuranToken[] = [];
+    let inSurah = false;
+    pages: for (let p = start; p <= layout.totalPages; p++) {
+      const rows = getPageRows(layout, p);
+      const toks = pageTokens(layout, p);
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        if (r.t === 's') {
+          if (inSurah) break pages;
+          inSurah = r.n === surah;
+          continue;
+        }
+        if (!inSurah || r.t !== 'a') continue;
+        for (const t of toks[i]) {
+          if (t.kind === 'ayah') {
+            ayahs.push({ n: t.n, tokens });
+            tokens = [];
+          } else {
+            tokens.push(t);
+          }
+        }
+      }
+    }
+  }
+  surahAyahCache.set(key, ayahs);
+  return ayahs;
+}
+
+/**
+ * An ayah's tokens as one string: words and signs with a space between, as the reader and the
+ * share card take it (lib/indoPak tokenizes it back to the same tokens).
+ */
+export function tokensText(tokens: QuranToken[]): string {
+  return tokens.map((t) => t.text).join(' ').replace(/ {2,}/g, ' ').trim();
 }
 
 let bismillah: QuranToken[] | null = null;

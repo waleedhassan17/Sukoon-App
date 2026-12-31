@@ -13,6 +13,10 @@ Android shapes with HarfBuzz too, so these numbers are the phone's. All sizes ar
            left), so the view gives it a box of its own the size of its ink. AlQalamQuran draws
            signs written together (ۛۚ, ۖۚ) on top of each other; QuranLine stacks them, the first
            on top, as quran.com's font for this text does.
+- clip:    signs whose glyph carries a stray contour: AlQalamQuran draws ز, ص and ق
+           (U+E01A-E01C) each with a small ح 0.18 em below and to the left of the letter, part of
+           no Indo-Pak sign. Their ink in `signs` is the letter's alone, and QuranLine clips the
+           glyph to it.
 - pads:    words whose ink reaches past their advance by more than the room a word always has
            (half the least gap): [spaces to add on the right, dots to add on the left]. Android
            clips a Text's ink at its box, so the box is widened with invisible padding.
@@ -72,6 +76,45 @@ def ink(text):
     return [k(FI.getlength(text, direction='rtl')), k(l - X), k(r - X), k(Y - b), k(Y - t)]
 
 
+# Glyphs drawn with a stray ح beside the letter (see `clip` above).
+CLIP_SIGNS = ['\ue01a', '\ue01b', '\ue01c']
+
+
+def letter_ink(text):
+    """ink() of a CLIP_SIGNS sign without the stray contour: the letter (with its dots) lies
+    inside the advance, the ح wholly to its left (x < 0), apart from it."""
+    img = Image.new('L', (INK_SIZE * 5, INK_SIZE * 4), 0)
+    X, Y = INK_SIZE * 2, INK_SIZE * 3
+    ImageDraw.Draw(img).text((X, Y), text, font=FI, fill=255, direction='rtl', anchor='ls')
+    px = img.load()
+    l, t, r, b = img.getbbox()
+    seen, kept, dropped = set(), [], 0
+    for y in range(t, b):
+        for x in range(l, r):
+            if px[x, y] < 128 or (x, y) in seen:
+                continue
+            stack, part = [(x, y)], []
+            seen.add((x, y))
+            while stack:
+                cx, cy = stack.pop()
+                part.append((cx, cy))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        n = (cx + dx, cy + dy)
+                        if n not in seen and px[n] >= 128:
+                            seen.add(n)
+                            stack.append(n)
+            if max(p[0] for p in part) < X:
+                dropped += 1
+            else:
+                kept += part
+    if dropped != 1:
+        sys.exit(f'{text!r}: expected one stray contour left of the letter, found {dropped}')
+    k = lambda v: round(v / INK_SIZE, 4)
+    xs, ys = [p[0] for p in kept], [p[1] for p in kept]
+    return [k(FI.getlength(text, direction='rtl')), k(min(xs) - X), k(max(xs) + 1 - X), k(Y - max(ys) - 1), k(Y - min(ys))]
+
+
 def main():
     tokens = json.loads(subprocess.check_output(
         ['npx', 'sucrase-node', 'tools/dump-quran-tokens.ts'], cwd=ROOT,
@@ -87,7 +130,7 @@ def main():
                 elif kind == 's':
                     for ch in text:
                         if ch not in signs:
-                            signs[ch] = ink(' ' + ch)
+                            signs[ch] = letter_ink(' ' + ch) if ch in CLIP_SIGNS else ink(' ' + ch)
 
     room = GAP / 2
     pads = {}
@@ -147,6 +190,7 @@ def main():
     # most pages share one font size (QuranLine.mushafFontSize).
     floor = {k: round(sorted(v)[len(v) // 2], 3) for k, v in pages.items()}
     out = {**meta, 'signs': {s: list(v) for s, v in sorted(signs.items())},
+           'clip': [c for c in CLIP_SIGNS if c in signs],
            'pads': dict(sorted(pads.items())), 'pages': pages, 'floor': floor}
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, separators=(',', ':'))

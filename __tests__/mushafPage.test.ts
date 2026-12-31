@@ -50,3 +50,33 @@ describe('bismillahTokens', () => {
     expect(first.startsWith(toks.map((t) => t.text).join(' ').replace(/\u0652/g, '\u06E1'))).toBe(true);
   });
 });
+
+describe('page sizing and labels', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/quran/mushaf.tsx'), 'utf8') as string;
+
+  it('gives a banner the height of a row (two with the Bismillah), from the page font size', () => {
+    expect(src).not.toMatch(/BANNER_PX|BANNER_BISMILLAH_PX/);
+    expect(src).toContain('const rowH = ROW_EM * fs;');
+    expect(src).toContain('rows.length + bannerBismillahs');
+  });
+
+  it('labels a page with the surah it begins in', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { buildPageSurahMap } = require('../lib/mushafService');
+    const m16 = buildPageSurahMap(getLayout(16));
+    expect(m16[45]).toBe(2); // opens with the end of Al-Baqarah; Aal-i-Imraan begins on it
+    expect(m16[46]).toBe(3);
+    expect(m16[1]).toBe(1);
+  });
+});
+
+describe('opening pages (1 and 2)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/quran/mushaf.tsx'), 'utf8') as string;
+  it('give every line of the crown a set height, so the text block is sized for the room left', () => {
+    for (const style of ['openCrownDeco', 'openCrownArabic', 'openCrownSub']) {
+      expect(src).toMatch(new RegExp(`${style}: \\{[^}]*lineHeight: \\d+`));
+    }
+    expect(src).toContain('OPENING_CROWN = 4 + 6 + 2 * 1 + 2 * 12 + 2 * 20 + 40 + 15 + 3 * 3;');
+    expect(src).toMatch(/openCrown: \{ marginTop: 4, marginBottom: 6, [^}]*borderWidth: 1, paddingVertical: 12,[^}]*gap: 3 \}/);
+  });
+});

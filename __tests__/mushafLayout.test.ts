@@ -7,6 +7,7 @@ import layout15 from '../assets/mushaf/layout-15.json';
 import layout16 from '../assets/mushaf/layout-16.json';
 import { juzForPage, type MushafLayout } from '../lib/mushafService';
 import { JUZ_LIST } from '../lib/juzData';
+import { PRINT_BREAKS } from '../tools/printBreaks';
 
 const editions: [number, MushafLayout][] = [[15, layout15 as MushafLayout], [16, layout16 as MushafLayout]];
 
@@ -80,7 +81,7 @@ describe.each(editions)('%i-line layout', (lines, layout) => {
     expect(rowAfter).not.toContain(9);
   });
 
-  it('never starts a line with a stop sign; with an ayah number only where the edition does', () => {
+  it('never starts a line with a stop sign or an ayah number', () => {
     const starts: string[] = [];
     for (let p = 1; p <= layout.totalPages; p++) {
       layout.pages[String(p)].forEach((r, i) => {
@@ -90,8 +91,8 @@ describe.each(editions)('%i-line layout', (lines, layout) => {
         if (/^[\u0660-\u0669]+$/.test(first)) starts.push(`p${p} r${i + 1} number`);
       });
     }
-    // 40:41's number opens a line in quran.com's 15-line edition too.
-    expect(starts).toEqual(lines === 15 ? ['p472 r2 number'] : []);
+    // quran.com's 15-line edition opens p472 r2 with 40:41's number; the print ends r1 with it.
+    expect(starts).toEqual([]);
   });
 });
 
@@ -109,5 +110,52 @@ describe('fixed against quran.com\'s editions (tools/fix-mushaf-lines.ts)', () =
       const s = rows.findIndex((r) => r.t === 's');
       expect(rows[s + 1].t).toBe('b');
     }
+  });
+});
+
+describe.each(editions)('%i-line sajdah signs', (lines) => {
+  it('mark the 14 Hanafi sajdahs and the Shafi\'i one at 22:77, 96:19 included', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { surahAyahs } = require('../lib/mushafService');
+    const keys: string[] = [];
+    for (let s = 1; s <= 114; s++) {
+      for (const a of surahAyahs(s, lines)) if (a.tokens.some((t: { text: string }) => t.text.includes('\u06E9'))) keys.push(`${s}:${a.n}`);
+    }
+    expect(keys).toEqual([
+      '7:206', '13:15', '16:50', '17:109', '19:58', '22:18', '22:77', '25:60',
+      '27:26', '32:15', '38:24', '41:38', '53:62', '84:21', '96:19',
+    ]);
+  });
+});
+
+describe('line breaks as printed (tools/printBreaks.ts)', () => {
+  const layouts: Record<number, MushafLayout> = { 15: layout15 as MushafLayout, 16: layout16 as MushafLayout };
+  const LETTERS_DIGITS = /[\u0621-\u063A\u0641-\u064A\u066E\u066F\u0671-\u06D3\u06D5\u0660-\u0669]/g;
+  const letters = (s: string) => (s.match(LETTERS_DIGITS) || []).join('');
+
+  it.each(PRINT_BREAKS)('$lines-line p$page r$row ($key) breaks where the print does', (f) => {
+    const rows = layouts[f.lines].pages[String(f.page)];
+    const a = (rows[f.row - 1].w || '').split(' ').filter(Boolean);
+    const b = (rows[f.row].w || '').split(' ').filter(Boolean);
+    const word = letters(f.up ?? f.down ?? '');
+    if (f.up) {
+      expect(letters(a[a.length - 1])).toBe(word);
+      expect(letters(b[0])).not.toBe(word);
+    } else {
+      expect(letters(b[0])).toBe(word);
+      expect(letters(a[a.length - 1])).not.toBe(word);
+    }
+  });
+
+  it.each(editions)('%i-line: a line ends with a detached وَ or فَ only where the print does (16-line 3:129)', (lines, layout) => {
+    const ends: string[] = [];
+    for (let p = 1; p <= layout.totalPages; p++) {
+      layout.pages[String(p)].forEach((r, i) => {
+        if (r.t !== 'a') return;
+        const parts = (r.w || '').split(' ').filter(Boolean);
+        if (/^[\u0648\u0641]\u064E?$/.test(parts[parts.length - 1])) ends.push(`p${p} r${i + 1}`);
+      });
+    }
+    expect(ends).toEqual(lines === 16 ? ['p60 r8'] : []);
   });
 });

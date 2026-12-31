@@ -49,6 +49,13 @@ const LETTER_MARK = /[\u0614\u064B-\u0657\u0670\u06DC\u06DF\u06E1\u06E2\u06E4\u0
 
 const ARABIC_INDIC_DIGITS = /^[\u0660-\u0669]+$/;
 
+/**
+ * An alif written straight after a sign, ending the word (لِيَذَّكَّرُوۡا ۖ ز ا in 25:50, the only
+ * one): it belongs to no word, the QPC Nastaleeq text of the same edition has none, and
+ * AlQalamQuran would draw it as a letter standing alone. It is left out.
+ */
+const STRAY_ALIF = new RegExp(`([${String.fromCharCode(...SIGN_CHARS)}])\u0627$`);
+
 /** Arabic-Indic digits (U+0660–0669) → Urdu digits (U+06F0–06F9), as a Pakistani Mushaf prints them. */
 export function urduDigits(n: number | string): string {
   return String(n).replace(/[0-9\u0660-\u0669]/g, (d) => {
@@ -109,12 +116,15 @@ function rawParts(text: string): string[] {
 
 /**
  * The words of a line, formatting removed, with split words put back together. The space
- * inside stays (AlQalamQuran draws it 0.099 em wide, and removing it would join اللّٰهُ اِلَيۡكُمۡ,
- * one item in quran.com's list, into one word), except before a mark: in الۡا َلۡبَابِ it
- * only separates the fatha from its alif.
+ * inside stays, as the hair's gap the print leaves where a word is written in pieces
+ * (AlQalamQuran draws it 0.099 em wide), except before a mark: in الۡا َلۡبَابِ it only
+ * separates the fatha from its alif.
  */
 function wordsOf(text: string, splitWords?: SplitWords): string[] {
-  const parts = rawParts(text);
+  return joinLonePrefixes(splitWordsOf(rawParts(text), splitWords));
+}
+
+function splitWordsOf(parts: string[], splitWords?: SplitWords): string[] {
   if (!splitWords || splitWords.size === 0) return parts;
   let max = maxPieces.get(splitWords);
   if (max == null) {
@@ -134,6 +144,29 @@ function wordsOf(text: string, splitWords?: SplitWords): string[] {
   return out;
 }
 
+/** وَ or فَ written apart from the word it starts. */
+const LONE_PREFIX = /^[\u0648\u0641]\u064E?$/;
+const LETTER_START = /^[\u0621-\u063A\u0641-\u064A\u066E\u066F\u0671-\u06D3]/;
+
+/**
+ * A وَ or فَ written as a word of its own starts the next word: quran.com lists it apart in
+ * four places (74:46, 103:3, 107:3, 109:5), but it is printed joined (وَلَاۤ in 109:5 as in
+ * 109:3). At the end of a line it stays: the 16-line edition breaks inside the word there
+ * once (3:129), as its print does.
+ */
+function joinLonePrefixes(parts: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    if (LONE_PREFIX.test(parts[i]) && i + 1 < parts.length && LETTER_START.test(parts[i + 1])) {
+      out.push(`${parts[i]} ${parts[i + 1]}`);
+      i++;
+    } else {
+      out.push(parts[i]);
+    }
+  }
+  return out;
+}
+
 /**
  * Split one line (or ayah) of Indo-Pak text into words, signs and ayah numbers.
  *
@@ -147,7 +180,8 @@ function wordsOf(text: string, splitWords?: SplitWords): string[] {
 export function tokenizeIndoPak(text: string, splitWords?: SplitWords): QuranToken[] {
   const out: QuranToken[] = [];
   const push = (t: QuranToken) => out.push(t);
-  for (const tok of wordsOf(text, splitWords)) {
+  for (const part of wordsOf(text, splitWords)) {
+    const tok = part.replace(STRAY_ALIF, '$1');
     if (ARABIC_INDIC_DIGITS.test(tok)) {
       const n = parseInt(urduDigits(tok).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0)), 10);
       push({ kind: 'ayah', n, text: ayahMarker(n) });

@@ -27,7 +27,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import Hero, { HeroBackButton } from '@/components/Hero';
 import { QuranService, SurahMeta } from '@/lib/quranService';
 import type { QuranToken } from '@/lib/indoPak';
-import QuranLine, { mushafFontSize, openingPageSize, OPENING_GAP } from '@/components/quran/QuranLine';
+import QuranLine, { mushafFontSize, openingPageSize, OPENING_GAP, ROW_EM } from '@/components/quran/QuranLine';
 import {
   getLayout,
   getPageRows,
@@ -47,11 +47,19 @@ const TEXT_WIDTH = SW - 2 * (10 + 2.5 + 4 + 1.5 + 10);
 const OPENING_TEXT_WIDTH = SW - 2 * (10 + 4 + 4 + 1.5 + 10);
 /** Height a standard page's lines get: the page less its labels, borders, padding and number. */
 const PAGE_CHROME = 16 + 22 + 2 * (2.5 + 4 + 1.5 + 8) + 24;
-/** A surah banner's height, and what a Bismillah inside it adds (one-line headings). */
-const BANNER_PX = 62;
-const BANNER_BISMILLAH_PX = 30;
+/**
+ * A surah banner takes one row of the page, as the heading takes one line in print; one that
+ * carries the Bismillah (a one-line heading of the 16-line edition) takes a second row for it.
+ * Sized from the page's font size, so a page of headings keeps the size of the rest.
+ */
+const BANNER_TEXT = 0.8; // the surah name and a banner's Bismillah, in em of the page's text
+/**
+ * The opening pages' crown, every line of it with a set height: margins 4 + 6, border, padding,
+ * two ۞ (20 each), the surah's name (40), the line under it (15) and three gaps of 3.
+ */
+const OPENING_CROWN = 4 + 6 + 2 * 1 + 2 * 12 + 2 * 20 + 40 + 15 + 3 * 3;
 /** The opening pages' frame: page padding, borders, crown, two ornaments and the page number. */
-const OPENING_CHROME = 16 + 2 * (4 + 4 + 1.5 + 8) + 96 + 2 * 23 + 24;
+const OPENING_CHROME = 16 + 2 * (4 + 4 + 1.5 + 8) + OPENING_CROWN + 2 * 23 + 24;
 
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? '';
@@ -102,16 +110,27 @@ export default function MushafScreen() {
   const renderRow = useCallback((row: MushafRow, key: string, fs: number, tokens: QuranToken[], withBismillah = false) => {
     if (row.t === 's') {
       const meta = surahMap.get(row.n || 0);
+      const rowH = ROW_EM * fs;
+      const height = rowH * (withBismillah ? 2 : 1);
+      const orn = [styles.bannerOrn, { backgroundColor: theme.onHeroWarm + '88', width: fs * 1.6 }];
       return (
-        <View key={key} style={styles.bannerWrap}>
-          <LinearGradient colors={theme.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.banner, { borderColor: theme.onHeroWarm + '66' }]}>
-            <View style={[styles.bannerOrn, { backgroundColor: theme.onHeroWarm + '88' }]} />
-            <Text style={styles.bannerArabic} numberOfLines={1}>{surahTitle(meta?.name, row.n || 0)}</Text>
+        <View key={key} style={[styles.bannerWrap, { height }]}>
+          <LinearGradient
+            colors={theme.headerGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.banner, { height: height - 0.2 * fs, borderRadius: 0.5 * fs, borderColor: theme.onHeroWarm + '66' }]}
+          >
+            <View style={[styles.bannerTitle, { height: rowH - 0.2 * fs, gap: 0.6 * fs }]}>
+              <View style={orn} />
+              <Text allowFontScaling={false} style={[styles.bannerArabic, { fontSize: BANNER_TEXT * fs }]} numberOfLines={1}>
+                {surahTitle(meta?.name, row.n || 0)}
+              </Text>
+              <View style={orn} />
+            </View>
             {withBismillah ? (
-              <QuranLine tokens={bismillahTokens()} fontSize={Math.min(16, fs * 0.9)} centred color="#fff" markerColor="#fff" />
-            ) : (
-              <View style={[styles.bannerOrn, { backgroundColor: theme.onHeroWarm + '88' }]} />
-            )}
+              <QuranLine tokens={bismillahTokens()} fontSize={BANNER_TEXT * fs} centred color="#fff" markerColor="#fff" />
+            ) : null}
           </LinearGradient>
         </View>
       );
@@ -144,9 +163,9 @@ export default function MushafScreen() {
     const isShort = rows.length < linesPerPage;
     // A one-line heading (16-line edition) carries the Bismillah in its banner.
     const bismillahIn = (i: number) => bannerHasBismillah(rows, i);
-    const banners = rows.filter((r) => r.t === 's').length;
-    const bannerPx = banners * BANNER_PX + rows.filter((_, i) => bismillahIn(i)).length * BANNER_BISMILLAH_PX;
-    const fs = mushafFontSize(linesPerPage, pageNumber, TEXT_WIDTH, pageHeight - PAGE_CHROME - bannerPx, Math.max(1, rows.length - banners));
+    // Every row is a line of text or a banner (two rows when it carries the Bismillah).
+    const bannerBismillahs = rows.filter((_, i) => bismillahIn(i)).length;
+    const fs = mushafFontSize(linesPerPage, pageNumber, TEXT_WIDTH, pageHeight - PAGE_CHROME, Math.max(1, rows.length + bannerBismillahs));
 
     // ── Ornate opening pages: Al-Fatiha (1) & Al-Baqarah (2) ──
     if (pageNumber <= 2) {
@@ -160,12 +179,12 @@ export default function MushafScreen() {
             <View style={[styles.pageBorderInner, { borderColor: theme.accentWarm + '66' }]}>
               <Corners tint={theme.accentWarm} />
               <LinearGradient colors={theme.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.openCrown, { borderColor: theme.onHeroWarm + '88' }]}>
-                <Text style={[styles.openCrownDeco, { color: theme.onHeroWarm }]}>۞</Text>
-                <Text style={styles.openCrownArabic} numberOfLines={1}>{surahTitle(meta?.name, sNum)}</Text>
+                <Text allowFontScaling={false} style={[styles.openCrownDeco, { color: theme.onHeroWarm }]}>۞</Text>
+                <Text allowFontScaling={false} style={styles.openCrownArabic} numberOfLines={1}>{surahTitle(meta?.name, sNum)}</Text>
                 {!!meta?.englishName && (
-                  <Text style={styles.openCrownSub} numberOfLines={1}>{meta.englishName} · {meta.numberOfAyahs} Ayahs · {meta.revelationType}</Text>
+                  <Text allowFontScaling={false} style={styles.openCrownSub} numberOfLines={1}>{meta.englishName} · {meta.numberOfAyahs} Ayahs · {meta.revelationType}</Text>
                 )}
-                <Text style={[styles.openCrownDeco, { color: theme.onHeroWarm }]}>۞</Text>
+                <Text allowFontScaling={false} style={[styles.openCrownDeco, { color: theme.onHeroWarm }]}>۞</Text>
               </LinearGradient>
               <Ornament tint={theme.accentWarm} />
               <View style={styles.openBody}>
@@ -174,7 +193,7 @@ export default function MushafScreen() {
                 </View>
               </View>
               <Ornament tint={theme.accentWarm} />
-              <Text style={[styles.pageNum, { color: theme.primaryMuted }]}>{pageNumber} / {layout.totalPages}</Text>
+              <Text allowFontScaling={false} style={[styles.pageNum, { color: theme.primaryMuted }]}>{pageNumber} / {layout.totalPages}</Text>
             </View>
           </View>
         </View>
@@ -185,8 +204,8 @@ export default function MushafScreen() {
     return (
       <View style={[styles.page, { height: pageHeight }]}>
         <View style={styles.topLabels}>
-          <Text style={[styles.labelText, { color: theme.textSecondary }]} numberOfLines={1}>{surahName}</Text>
-          <Text style={[styles.labelText, { color: theme.textSecondary }]}>Para {juz}</Text>
+          <Text allowFontScaling={false} style={[styles.labelText, { color: theme.textSecondary }]} numberOfLines={1}>{surahName}</Text>
+          <Text allowFontScaling={false} style={[styles.labelText, { color: theme.textSecondary }]}>Para {juz}</Text>
         </View>
         <View style={[styles.pageBorder, { borderColor: theme.accentWarm, backgroundColor: theme.surfaceElevated }]}>
           <View style={[styles.pageBorderInner, { borderColor: theme.accentWarm + '55' }]}>
@@ -196,7 +215,7 @@ export default function MushafScreen() {
             </View>
           </View>
         </View>
-        <Text style={[styles.pageNum, { color: theme.textTertiary }]}>{pageNumber} / {layout.totalPages}</Text>
+        <Text allowFontScaling={false} style={[styles.pageNum, { color: theme.textTertiary }]}>{pageNumber} / {layout.totalPages}</Text>
       </View>
     );
   }, [layout, surahMap, pageSurahMap, theme, pageHeight, linesPerPage, renderRow]);
@@ -307,9 +326,10 @@ const styles = StyleSheet.create({
   lineWrap: { justifyContent: 'center', flexShrink: 1 },
 
   /* Surah banner */
-  bannerWrap: { justifyContent: 'center', alignItems: 'center', paddingVertical: 2 },
-  banner: { width: '86%', borderRadius: 12, borderWidth: 1, paddingVertical: 5, paddingHorizontal: 16, alignItems: 'center', gap: 3 },
-  bannerOrn: { width: 34, height: 2, borderRadius: 1 },
+  bannerWrap: { justifyContent: 'center', alignItems: 'center' },
+  banner: { width: '86%', borderWidth: 1, alignItems: 'center', justifyContent: 'flex-start', overflow: 'visible' },
+  bannerTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  bannerOrn: { height: 2, borderRadius: 1 },
   bannerArabic: { fontFamily: 'AlQalamQuran', fontSize: 20, color: '#fff', fontWeight: '600', writingDirection: 'rtl', textAlign: 'center' },
 
   /* Opening pages */
@@ -317,8 +337,8 @@ const styles = StyleSheet.create({
   openBody: { flex: 1, justifyContent: 'center' },
   openCrown: { marginTop: 4, marginBottom: 6, borderRadius: 14, borderWidth: 1, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', gap: 3 },
   openCrownDeco: { fontSize: 16, lineHeight: 20, opacity: 0.85 },
-  openCrownArabic: { fontFamily: 'AlQalamQuran', fontSize: 28, color: '#fff', fontWeight: '700', writingDirection: 'rtl', textAlign: 'center' },
-  openCrownSub: { fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: '500', letterSpacing: 0.3 },
+  openCrownArabic: { fontFamily: 'AlQalamQuran', fontSize: 28, lineHeight: 40, color: '#fff', fontWeight: '700', writingDirection: 'rtl', textAlign: 'center' },
+  openCrownSub: { fontSize: 11, lineHeight: 15, color: 'rgba(255,255,255,0.8)', fontWeight: '500', letterSpacing: 0.3 },
 
   /* Ornament flourish */
   orn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },

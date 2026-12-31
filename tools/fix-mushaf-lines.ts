@@ -16,12 +16,20 @@
  * throughout, and checks the result (no line starting with an ayah number or a stop sign, the
  * word sequence unchanged, every page with its number of lines).
  *
+ * One sign is added where quran.com's word data leaves it out but its verse text, its sajdah
+ * list and the printed Mushaf have it: the sajdah sign ۩ of 96:19 (SIGNS_ADDED).
+ *
+ * A few line breaks are wrong in quran.com's lines and ours alike: they are moved to where the
+ * printed edition has them (PRINT_BREAKS), one word at a time, checked against scans of the
+ * printed Mushafs.
+ *
  * Run: TMPDIR=/dev/shm npx sucrase-node tools/fix-mushaf-lines.ts [--write]
  * quran.com pages are cached in $QURANCOM_PAGES (default /dev/shm/qcp) as m<id>/p<page>.json.
  */
 import fs from 'fs';
 import path from 'path';
 import { qcWords } from './qurancomPages';
+import { PRINT_BREAKS } from './printBreaks';
 import { JUZ_LIST } from '../lib/juzData';
 
 interface Row { t: 's' | 'b' | 'a'; n?: number; c?: number; w?: string }
@@ -35,7 +43,8 @@ const EDITIONS = [
     lines: 15,
     mushaf: 6,
     // [first page, first row] .. [last page, last row], rows counted from 1 on the page.
-    blocks: [[[27, 9], [49, 15]], [[177, 11], [186, 15]], [[254, 8], [255, 4]]],
+    // p559 r9-10: our source ends r9 a word early (65:10's قَدۡ); quran.com and the print agree.
+    blocks: [[[27, 9], [49, 15]], [[177, 11], [186, 15]], [[254, 8], [255, 4]], [[559, 9], [559, 10]]],
   },
   {
     lines: 16,
@@ -43,6 +52,14 @@ const EDITIONS = [
     blocks: [[[5, 8], [5, 9]], [[25, 7], [45, 3]], [[160, 3], [168, 11]], [[229, 6], [230, 1]]],
   },
 ];
+
+/**
+ * Signs quran.com's word list leaves out. 96:19 is a sajdah (wajib in Hanafi fiqh, marked in
+ * every Indo-Pak Mushaf): quran.com's verse text ends it with ۩ and its sajdah list has it, but
+ * the word data, from which the layouts come, has only the rukūʿ sign. The ۩ goes before the
+ * ayah number, after the rukūʿ sign, as at 7:206 and 53:62.
+ */
+const SIGNS_ADDED = [{ key: '96:19', sign: '\u06E9' }];
 
 /** The first verse of each para in the Indo-Pak Mushaf (named after its first words). */
 const PARA_STARTS = JUZ_LIST.map((j) => `${j.startSurah}:${j.startAyah}`);
@@ -171,6 +188,17 @@ async function fix(ed: (typeof EDITIONS)[number]) {
     if (!oldText.has(ko)) oldText.set(ko, []);
     oldText.get(ko)!.push(t.text);
   }
+  // quran.com's lines, corrected where the print breaks a word away from them (PRINT_BREAKS).
+  const prints = PRINT_BREAKS.filter((f) => f.lines === ed.lines);
+  for (const f of prints) {
+    const a = newText.get(order(f.page, f.row - 1));
+    const b = newText.get(order(f.page, f.row));
+    const word = skeleton(f.up ?? f.down ?? '');
+    if (!a || !b) fail(`p${f.page} r${f.row} (${f.key}): quran.com has no such two lines`);
+    if (f.up && skeleton(b[0]) === word) a.push(b.shift()!);
+    else if (f.down && skeleton(a[a.length - 1]) === word) b.unshift(a.pop()!);
+    else fail(`p${f.page} r${f.row} (${f.key}): quran.com's lines do not break at «${f.up ?? f.down}»`);
+  }
   for (const k of new Set([...newText.keys(), ...oldText.keys()])) {
     if ((newText.get(k) || []).join(' ') !== (oldText.get(k) || []).join(' ')) diffRows.push(k);
   }
@@ -205,10 +233,12 @@ async function fix(ed: (typeof EDITIONS)[number]) {
       applied++;
     }
   }
+  // A line a print break moves a word into or out of differs from quran.com's for that reason.
+  const moved = new Set(prints.flatMap((f) => [order(f.page, f.row - 1), order(f.page, f.row)]));
   for (const [[p0, r0], [p1, r1]] of ed.blocks) {
     // Either the whole block is one run of differing lines, or (a second run) none of it differs.
     const exact = runs.some((run) => run[0] === order(p0, r0 - 1) && run[run.length - 1] === order(p1, r1 - 1));
-    const done = !diffRows.some((k) => inBlock(Math.floor(k / 100), k % 100));
+    const done = !diffRows.some((k) => k >= order(p0, r0 - 1) && k <= order(p1, r1 - 1) && !moved.has(k));
     if (!exact && !done) fail(`listed block p${p0} r${r0} → p${p1} r${r1} is not exactly one run of differing lines`);
     if (done) console.log(`  block p${p0} r${r0} → p${p1} r${r1}: already as quran.com`);
   }
@@ -243,6 +273,32 @@ async function fix(ed: (typeof EDITIONS)[number]) {
     }
   }
 
+  // ── 7b. Line breaks as printed, where quran.com's and ours are a word off (PRINT_BREAKS) ──
+  for (const f of prints) {
+    const rows = layout.pages[String(f.page)];
+    const [ra, rb] = [rows[f.row - 1], rows[f.row]];
+    const where = `p${f.page} r${f.row}-${f.row + 1} (${f.key})`;
+    if (ra?.t !== 'a' || rb?.t !== 'a') fail(`${where}: not two lines of text`);
+    const pa = (ra.w || '').split(' ');
+    const pb = (rb.w || '').split(' ');
+    const word = skeleton(f.up ?? f.down ?? '');
+    const lastA = skeleton(pa[pa.length - 1]);
+    const firstB = skeleton(pb[0]);
+    if (f.up) {
+      if (lastA === word && firstB !== word) { console.log(`  as printed already: ${where}`); continue; }
+      if (firstB !== word) fail(`${where}: the next line does not start with «${f.up}»`);
+      pa.push(pb.shift()!);
+    } else {
+      if (firstB === word && lastA !== word) { console.log(`  as printed already: ${where}`); continue; }
+      if (lastA !== word) fail(`${where}: the line does not end with «${f.down}»`);
+      pb.unshift(pa.pop()!);
+    }
+    if (!pb.some(Boolean)) fail(`${where}: the next line would be empty`);
+    ra.w = pa.join(' ');
+    rb.w = pb.join(' ');
+    console.log(`  as printed: ${where}, one word ${f.up ? 'up' : 'down'}`);
+  }
+
   // ── 8. Checks ──
   const after: string[] = [];
   let startsBad = 0;
@@ -268,6 +324,23 @@ async function fix(ed: (typeof EDITIONS)[number]) {
   if (joined(after) !== joined(toks.map((t) => t.text))) fail('the text changed');
   if (startsBad) fail(`${startsBad} line(s) start with an ayah number or sign`);
   console.log('  checks passed: the same text in the same order, every page full, no line starts with a sign');
+
+  // ── 9. Signs the word list leaves out, before their ayah's number ──
+  for (const { key, sign } of SIGNS_ADDED) {
+    const end = toks.find((t) => qc[t.qc].key === key && qc[t.qc].type === 'end' && /^[\u0660-\u0669]+$/.test(t.text));
+    if (!end) fail(`${key}: ayah number not found`);
+    const row = layout.pages[String(end.page)][end.row];
+    const parts = (row.w || '').split(' ');
+    const at = parts.lastIndexOf(end.text);
+    if (at < 1) fail(`${key}: ayah number not in its row`);
+    if (parts[at - 1] === sign) {
+      console.log(`  ${key}: ${sign} already there (p${end.page} r${end.row + 1})`);
+    } else {
+      parts.splice(at, 0, sign);
+      row.w = parts.join(' ');
+      console.log(`  ${key}: ${sign} added before the ayah number (p${end.page} r${end.row + 1})`);
+    }
+  }
 
   if (WRITE) {
     fs.writeFileSync(file, JSON.stringify(layout));

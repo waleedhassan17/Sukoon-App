@@ -14,6 +14,8 @@
  *   tools/build-quran-metrics.py); its Text is wide and placed so the ink falls inside.
  * Tall stacks of marks reach 1.62 em above the baseline, past the font's 1.24 em ascent, so
  * every Text has room above (and below) that its negative margins take back out of the line.
+ * Every size here is computed, so no Text follows the phone's font-size setting on its own
+ * (allowFontScaling={false}): at Android's "Large" the words would outgrow their line.
  */
 import React from 'react';
 import { Text, View, type TextStyle } from 'react-native';
@@ -25,6 +27,8 @@ interface Metrics {
   gap: number; signPad: number; signScale: number; marker: number; space: number; dot: number;
   edgeRight: number; edgeLeft: number;
   signs: Record<string, [number, number, number, number, number]>;
+  /** Signs whose glyph has a stray contour beside the letter: drawn clipped to the letter. */
+  clip: string[];
   pads: Record<string, [number, number]>;
   pages: Record<string, number[]>;
   floor: Record<string, number>;
@@ -33,18 +37,21 @@ const M = metricsJson as unknown as Metrics;
 
 export const QURAN_FONT = 'AlQalamQuran';
 /** AlQalamQuran's line box (head yMax − yMin) and the room each line gets, in em. */
-const ASCENT = 1.239;
+export const ASCENT = 1.239;
 const LINE_EM = 1.721;
 export const ROW_EM = 1.8;
 /** Room above and below every Text for marks that reach past the font's ascent/descent. */
 const ROOM_TOP = 0.42;
 const ROOM_BOTTOM = 0.16;
 /** The ayah ornament (U+06DD) is drawn this much larger than the text, its centre this high. */
-const ORNAMENT = 1.4;
+export const ORNAMENT = 1.4;
 const ORNAMENT_CENTRE = 0.3;
 const ORNAMENT_INK_MID = 0.206; // U+06DD ink centre above its baseline (em of its size)
 const DIGIT_INK_MID = 0.23; // Urdu digits' ink centre above the baseline
 const STACK_GAP = 0.05; // between signs written together, stacked
+/** Room kept around a clipped sign's letter (the stray contour is 0.18 em away). */
+const CLIP_MARGIN = 0.03;
+const CLIPPED = new Set(M.clip || []);
 /** Keep 2% of the width spare, so a line never needs more room than the page has. */
 const FIT = 0.98;
 
@@ -114,7 +121,7 @@ function signMetrics(ch: string): [number, number, number, number, number] {
 }
 
 /** Signs written together (ۛۚ) are stacked, so a group is as wide as its widest sign. */
-function signInkWidth(text: string): number {
+export function signInkWidth(text: string): number {
   let w = 0;
   for (const ch of text) {
     const [, x0, x1] = signMetrics(ch);
@@ -127,7 +134,7 @@ function signInkWidth(text: string): number {
  * Invisible ink for padding. Fabric on Android reads `transparent` (colour 0) as "no colour"
  * and draws the text in its parent's colour, so the colour must be non-zero with no alpha.
  */
-const INVISIBLE = '#FFFFFF00';
+export const INVISIBLE = '#FFFFFF00';
 
 type Align = 'right' | 'center' | 'left';
 
@@ -187,6 +194,7 @@ export default function QuranLine({ tokens, fontSize: fs, centred, color, marker
             <Text
               key={key}
               numberOfLines={1}
+              allowFontScaling={false}
               style={[text, gapStyle, { flexGrow: grow, flexShrink: 0, textAlign: align }]}
             >
               {right}
@@ -229,7 +237,20 @@ export default function QuranLine({ tokens, fontSize: fs, centred, color, marker
  * at a sign's usual height, each earlier one above it, as quran.com's font for this text sets
  * them. lift=1: the whole group above an ayah ornament. Heights below are in em of the text.
  */
-function Sign({ text, fs, style, lift }: { text: string; fs: number; style: TextStyle; lift: 0 | 1 }) {
+export function Sign({
+  text,
+  fs,
+  style,
+  lift,
+  centre = '50%',
+}: {
+  text: string;
+  fs: number;
+  style: TextStyle;
+  lift: 0 | 1;
+  /** Where the ink's middle goes from the box's left edge (the box's middle by default). */
+  centre?: number | `${number}%`;
+}) {
   const k = M.signScale;
   const ss = fs * k; // the signs' font size
   const chars = [...text];
@@ -248,13 +269,15 @@ function Sign({ text, fs, style, lift }: { text: string; fs: number; style: Text
   return (
     <>
       {placed.map(({ ch, base }, i) => {
-        const [adv, x0, x1] = signMetrics(ch);
+        const [adv, x0, x1, bottom, top] = signMetrics(ch);
         const wide = Math.max(adv - 2 * x0, 2 * x1 - adv, adv) + 0.4;
         const inkMid = (wide - adv) / 2 + (x0 + x1) / 2; // em of the sign, from the Text's left
-        return (
+        const baseline = (ASCENT - base) * fs; // the sign's baseline: the words', raised by base
+        const glyph = (place: TextStyle) => (
           <Text
             key={i}
             numberOfLines={1}
+            allowFontScaling={false}
             style={[
               style,
               {
@@ -264,17 +287,35 @@ function Sign({ text, fs, style, lift }: { text: string; fs: number; style: Text
                 marginTop: -ROOM_TOP * ss,
                 marginBottom: -ROOM_BOTTOM * ss,
                 position: 'absolute',
-                // The sign's baseline: the words' baseline (ASCENT·fs down), raised by base.
-                top: (ASCENT - base) * fs - ASCENT * ss,
-                left: '50%',
-                marginLeft: -inkMid * ss,
                 width: wide * ss,
                 textAlign: 'center',
               },
+              place,
             ]}
           >
             {' ' + ch}
           </Text>
+        );
+        if (!CLIPPED.has(ch)) {
+          return glyph({ top: baseline - ASCENT * ss, left: centre, marginLeft: -inkMid * ss });
+        }
+        // Only the letter's ink (and a margin) shows; the ink is centred on `centre`.
+        const halfW = (x1 - x0) / 2 + CLIP_MARGIN;
+        return (
+          <View
+            key={i}
+            style={{
+              position: 'absolute',
+              overflow: 'hidden',
+              left: centre,
+              marginLeft: -halfW * ss,
+              width: 2 * halfW * ss,
+              top: baseline - (top + CLIP_MARGIN) * ss,
+              height: (top - bottom + 2 * CLIP_MARGIN) * ss,
+            }}
+          >
+            {glyph({ top: (top + CLIP_MARGIN - ASCENT) * ss, left: (halfW - inkMid) * ss })}
+          </View>
         );
       })}
     </>
@@ -282,7 +323,17 @@ function Sign({ text, fs, style, lift }: { text: string; fs: number; style: Text
 }
 
 /** The ayah number: AlQalamQuran's ayah ornament with the Urdu digits set inside it. */
-function AyahOrnament({ n, fs, color }: { n: number; fs: number; color: string }) {
+export function AyahOrnament({
+  n,
+  fs,
+  color,
+  centre = '50%',
+}: {
+  n: number;
+  fs: number;
+  color: string;
+  centre?: number | `${number}%`;
+}) {
   const digits = urduDigits(n);
   const os = ORNAMENT * fs;
   const ds = fs * (digits.length === 1 ? 0.7 : digits.length === 2 ? 0.62 : 0.52);
@@ -292,7 +343,7 @@ function AyahOrnament({ n, fs, color }: { n: number; fs: number; color: string }
   const wide = 3 * fs;
   const common: TextStyle = {
     position: 'absolute',
-    left: '50%',
+    left: centre,
     marginLeft: -wide / 2,
     width: wide,
     textAlign: 'center',
@@ -301,10 +352,10 @@ function AyahOrnament({ n, fs, color }: { n: number; fs: number; color: string }
   };
   return (
     <>
-      <Text numberOfLines={1} style={[common, { fontSize: os, top: oBase - ASCENT * os }]}>
+      <Text numberOfLines={1} allowFontScaling={false} style={[common, { fontSize: os, top: oBase - ASCENT * os }]}>
         {'\u06DD'}
       </Text>
-      <Text numberOfLines={1} style={[common, { fontSize: ds, top: dBase - ASCENT * ds }]}>
+      <Text numberOfLines={1} allowFontScaling={false} style={[common, { fontSize: ds, top: dBase - ASCENT * ds }]}>
         {digits}
       </Text>
     </>

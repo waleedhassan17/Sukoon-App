@@ -22,6 +22,22 @@
  * يَّشَآءُ وَ and starts the next with يُعَذِّبُ), quran.com's list puts the وَ on the word
  * before. Kept as it is, that entry would take the وَ of وَ يَصۡرِفُهٗ in 24:43 too; so the وَ
  * is given to the word it starts.
+ *
+ * A few items join two whole words that the list gives apart everywhere else (اَيۡنَ مَا is one
+ * item in 4:78 and two in eight other verses; شَدِيۡدُ الۡعِقَابِ, one in 59:4). The renderer
+ * matches by text, so such an entry would glue the two words in every verse; it is left out,
+ * and the words get an ordinary gap. An entry with a one-letter piece (ذٰ لِكَ, وَ لَا) is a
+ * word written in pieces and stays.
+ *
+ * Once an item runs the end of a word into the next word (PIECE_BACK): ضَآلًّا in 93:7 is given
+ * as two items, its first piece alone and its last piece with فَهَدٰى. Both printed editions
+ * write ضَآلًّا whole and فَهَدٰى apart (checked 2027-01-01), so the piece goes back to its word.
+ *
+ * Some items hold two whole words (TWO_WORDS): each is a word of quran.com's Uthmani text, and
+ * both printed editions set them apart with an ordinary gap (checked 2027-01-01). Most close a
+ * run of shifted items, where a word written in two pieces took two places earlier in the
+ * verse (اللّٰهُ اِلَيۡكُمۡ in 65:10, after الۡاَ | لۡبَابِ). They were found by matching every
+ * word the renderer draws against the Uthmani words; their texts are left out.
  */
 
 import * as fs from 'fs';
@@ -36,6 +52,17 @@ const HIZB = /\u06DE\s*/g;
 const clean = (s: string) => s.replace(FORMATTING, '').replace(HIZB, '').replace(/ +/g, ' ').trim();
 /** A word's last piece that is the detached وَ or فَ of the next word. */
 const DETACHED_PREFIX = /^(.+) ([\u0648\u0641]\u064E)$/;
+/** Items (verse, 1-based place in it) whose first piece ends the item before. */
+const PIECE_BACK = [{ key: '93:7', item: 3 }];
+/** Items (verse, 1-based place in it) that hold two words. */
+const TWO_WORDS = [
+  { key: '8:6', item: 4 }, // the same item in 2:181 and 13:37
+  { key: '37:130', item: 3 },
+  { key: '65:10', item: 15 },
+  { key: '74:46', item: 4 },
+  { key: '103:3', item: 9 },
+  { key: '109:5', item: 5 },
+];
 
 async function main() {
   const words = await qcWords(7, 548);
@@ -54,18 +81,52 @@ async function main() {
     split.set(t, seen);
   };
   const list = words.filter((w) => w.type === 'word');
+  const texts = list.map((w) => clean(w.text));
+  for (const { key, item } of PIECE_BACK) {
+    const i = list.findIndex((w) => w.key === key) + item - 1;
+    const [piece, ...rest] = texts[i].split(' ');
+    if (list[i]?.key !== key || list[i - 1]?.key !== key || !rest.length) throw new Error(`${key}: no item ${item} in two pieces`);
+    texts[i - 1] = `${texts[i - 1]} ${piece}`;
+    texts[i] = rest.join(' ');
+    console.log(`  ${key}: «${piece}» goes back to its word: ${texts[i - 1]} | ${texts[i]}`);
+  }
   list.forEach((w, i) => {
-    const t = clean(w.text);
+    const t = texts[i];
     const m = t.match(DETACHED_PREFIX);
     const next = list[i + 1];
     if (m && next && next.key === w.key) {
       add(m[1], w.key);
-      add(`${m[2]} ${clean(next.text)}`, w.key);
-      console.log(`  ${w.loc}: «${m[2]}» given to the next word: ${m[2]} ${clean(next.text)}`);
+      add(`${m[2]} ${texts[i + 1]}`, w.key);
+      console.log(`  ${w.loc}: «${m[2]}» given to the next word: ${m[2]} ${texts[i + 1]}`);
     } else {
       add(t, w.key);
     }
   });
+
+  // Pieces given as separate items, consecutively, somewhere in the same verse order.
+  const apart = new Set<string>();
+  for (let i = 0; i < list.length; i++) {
+    let seq = texts[i];
+    for (let k = 1; k < 4 && i + k < list.length && list[i + k].key === list[i].key; k++) {
+      seq += ` ${texts[i + k]}`;
+      apart.add(seq);
+    }
+  }
+  const letters = (piece: string) => (piece.match(/[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]/g) || []).length;
+  for (const t of [...split.keys()]) {
+    if (apart.has(t) && t.split(' ').every((piece) => letters(piece) >= 2)) {
+      console.log(`  «${t}»: two words, apart elsewhere (one item at ${split.get(t)!.join(', ')}); left out`);
+      split.delete(t);
+    }
+  }
+
+  for (const { key, item } of TWO_WORDS) {
+    const i = list.findIndex((w) => w.key === key) + item - 1;
+    const words = texts[i].split(' ').filter((piece) => letters(piece) >= 2);
+    if (list[i]?.key !== key || words.length !== 2 || !split.has(texts[i])) throw new Error(`${key}: item ${item} is not two words in the list`);
+    split.delete(texts[i]);
+    console.log(`  «${texts[i]}» (${key}): two words; left out`);
+  }
 
   const out = [...split.keys()].sort();
   fs.writeFileSync(

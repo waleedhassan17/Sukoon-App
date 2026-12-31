@@ -211,3 +211,72 @@ describe('urduDigits', () => {
     for (let d = 0; d < 10; d++) expect(font.has(0x06f0 + d)).toBe(true);
   });
 });
+
+describe('quirks of the source text', () => {
+  const rowsOf = (layout: Layout) =>
+    Object.values(layout.pages).flatMap((rows) => rows.filter((r) => r.t === 'a').map((r) => r.w || ''));
+
+  it.each(layouts)('%i-line: the alif written after ز in 25:50 is left out, and no word is a lone alif', (_, layout) => {
+    const rows = rowsOf(layout);
+    const raw = rows.filter((w) => w.includes('\uE01A\u0627'));
+    expect(raw).toHaveLength(1); // 25:50, as quran.com writes it
+    const toks = tokenizeIndoPak(raw[0], split);
+    const z = toks.findIndex((t) => t.text === '\uE01A');
+    expect(z).toBeGreaterThan(0);
+    expect(toks[z + 1]).toMatchObject({ kind: 'word' });
+    expect(toks[z + 1].text.startsWith('\u0641')).toBe(true); // فَاَبٰۤى follows the sign
+    for (const w of rows) expect(words(tokenizeIndoPak(w, split))).not.toContain('\u0627');
+  });
+
+  it.each(layouts)('%i-line: a lone وَ or فَ starts the next word, except at the end of a line', (_, layout) => {
+    for (const w of rowsOf(layout)) {
+      const toks = tokenizeIndoPak(w, split);
+      toks.forEach((t, i) => {
+        if (t.kind === 'word' && /^[\u0648\u0641]\u064E?$/.test(t.text)) expect(i).toBe(toks.length - 1);
+      });
+    }
+  });
+
+  it('joins the وَ of 109:5 to its word, as 109:3 and 109:4 are printed', () => {
+    const rows = rowsOf(layout16 as Layout);
+    const lone = rows.flatMap((w) => tokenizeIndoPak(w, split)).filter((t) => t.kind === 'word' && t.text.startsWith('\u0648\u064E \u0644\u064E\u0627'));
+    expect(lone.length).toBeGreaterThan(0);
+  });
+
+  it('keeps two whole words apart where quran.com gives them as one item', () => {
+    // tools/build-indopak-split-words.ts leaves out items that hold two words: three given apart
+    // elsewhere (4:78, 59:4, 107:3) and six more (TWO_WORDS), and regroups 93:7 (PIECE_BACK).
+    expect(splitJson.splitWords.length).toBe(2948);
+  });
+
+  it('draws each verse fixed so with as many words as quran.com\'s Uthmani text has', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { surahAyahs } = require('../lib/mushafService');
+    const uthmaniWords: Record<string, number> = {
+      '2:181': 14, '8:6': 12, '13:37': 20, '37:130': 4, '65:10': 16, '74:46': 4, '93:7': 3, '103:3': 9, '109:5': 5,
+    };
+    for (const [key, n] of Object.entries(uthmaniWords)) {
+      const [s, a] = key.split(':').map(Number);
+      for (const lines of [15, 16]) {
+        const ayah = surahAyahs(s, lines).find((x: { n: number }) => x.n === a);
+        const count = words(ayah.tokens).length;
+        // 3:129-style breaks inside a word do not occur in these verses.
+        expect(`${lines}-line ${key}: ${count}`).toBe(`${lines}-line ${key}: ${n}`);
+      }
+    }
+  });
+});
+
+describe('words quran.com groups across a word boundary', () => {
+  it('draws ضَآلًّا (93:7) as one word, and the word after it apart', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { surahAyahs } = require('../lib/mushafService');
+    for (const lines of [15, 16]) {
+      const ayah = surahAyahs(93, lines).find((a: { n: number }) => a.n === 7);
+      const ws = words(ayah.tokens);
+      expect(ws).toHaveLength(3); // وَوَجَدَكَ ضَآلًّا فَهَدٰى: three words, as in the Uthmani text
+      expect(ws[1]).toContain(' '); // written in two pieces, kept as one word
+      expect(ws[2]).not.toContain(' ');
+    }
+  });
+});

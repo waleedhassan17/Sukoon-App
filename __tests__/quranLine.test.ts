@@ -94,3 +94,30 @@ describe('font size', () => {
     }
   });
 });
+
+describe('signs drawn with a stray contour (U+E01A-E01C)', () => {
+  const clip = (M as unknown as { clip: string[] }).clip;
+  const signs = (M as unknown as { signs: Record<string, number[]> }).signs;
+
+  it('are measured from the letter alone and drawn clipped to it', () => {
+    expect(clip).toEqual(['\uE01A', '\uE01B', '\uE01C']);
+    // The stray ح lies at x -0.30..-0.18 em; the letters start at or right of their advance.
+    for (const ch of clip) expect(signs[ch][1]).toBeGreaterThanOrEqual(0);
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/quran/QuranLine.tsx'), 'utf8');
+    expect(src).toContain("overflow: 'hidden'");
+    expect(src).toContain('CLIPPED.has(ch)');
+  });
+});
+
+describe('the phone\'s font-size setting', () => {
+  const read = (p: string) => require('fs').readFileSync(require('path').join(__dirname, '..', p), 'utf8') as string;
+  it('never scales a Mushaf Text on its own (every size there is computed)', () => {
+    for (const file of ['components/quran/QuranLine.tsx', 'app/quran/mushaf.tsx']) {
+      const src = read(file);
+      const texts = (src.match(/<Text\b/g) || []).length;
+      const fixed = (src.match(/allowFontScaling=\{false\}/g) || []).length;
+      // mushaf.tsx's header (outside the page) may scale: its two Texts are the only ones left.
+      expect(texts - fixed).toBe(file.endsWith('mushaf.tsx') ? 2 : 0);
+    }
+  });
+});
