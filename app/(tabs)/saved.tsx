@@ -26,6 +26,7 @@ import { useShare } from '@/contexts/ShareContext';
 import { t } from '@/lib/i18n';
 import { BRAND } from '@/constants/theme';
 import { withAlpha } from '@/lib/color';
+import QuranText from '@/components/quran/QuranText';
 
 type Tab = 'verses' | 'hadees';
 
@@ -239,7 +240,15 @@ export default function SavedScreen() {
 
                   {/* Arabic Text */}
                   <View style={[styles.arabicWrap, { backgroundColor: theme.primaryMuted + '08' }]}>
-                    <Text style={[styles.arabicText, { color: theme.arabicText, fontSize: sizes.arabic, lineHeight: sizes.arabicLine }]}>{(verse.arabic || '').replace(/[\u06DF\u06E0]/g, '')}</Text>
+                    <QuranText
+                      text={(verse.arabic || '').replace(/[\u06DF\u06E0]/g, '')}
+                      ayah={verse.ayah}
+                      fontSize={sizes.arabic}
+                      lineHeight={sizes.arabicLine}
+                      color={theme.arabicText}
+                      markerColor={theme.primaryMuted}
+                      style={styles.arabicText}
+                    />
                   </View>
 
                   {/* Divider accent */}

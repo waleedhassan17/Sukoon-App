@@ -39,6 +39,8 @@ import { useShare } from '@/contexts/ShareContext';
 import { t } from '@/lib/i18n';
 import { BRAND } from '@/constants/theme';
 import { withAlpha } from '@/lib/color';
+import QuranText, { quranFontScale, quranInline, quranTokens } from '@/components/quran/QuranText';
+import { bismillahTokens, tokensText } from '@/lib/mushafService';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -48,6 +50,13 @@ const { width: SW } = Dimensions.get('window');
 
 /* ─── Constants ─── */
 const TARGET_CHARS_PER_PAGE = 550;
+/**
+ * Ayahs drawn on the first frame, then this many more each frame: each ayah's stop signs and
+ * number are boxes inside its text, and drawing all of Al-Baqarah at once held the first frame
+ * back by about 0.4 s.
+ */
+const RENDER_FIRST = 16;
+const RENDER_CHUNK = 32;
 const MIN_AYAHS_PER_PAGE = 2;
 
 const SPEED_MAP: Record<number, { px: number; label: string }> = {
@@ -198,14 +207,12 @@ const SegmentedControl = React.memo(function SegmentedControl({
    SURAH INTRO — Bismillah (from API)
    Rendered ABOVE the verses card / page frames.
    ═══════════════════════════════════════════════ */
-const DEFAULT_BISMILLAH_TEXT = '\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0640\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
-
-const SurahIntro = React.memo(function SurahIntro({ isPageMode, bismillahText }: { isPageMode: boolean; bismillahText?: string }) {
+const SurahIntro = React.memo(function SurahIntro({ isPageMode }: { isPageMode: boolean }) {
   const { theme } = useTheme();
   const { sizes } = useFontSize();
 
-  // Always show Bismillah — use default if API didn't provide it
-  const displayText = bismillahText || DEFAULT_BISMILLAH_TEXT;
+  // The Bismillah as the Mushaf pages write it (Indo-Pak, 1:1 without its number).
+  const displayText = useMemo(() => tokensText(bismillahTokens()), []);
 
   if (isPageMode) {
     return (
@@ -267,6 +274,10 @@ const PageFrame = React.memo(function PageFrame({
   const { shareAyah } = useShare();
   const [selected, setSelected] = useState<number | null>(null);
   const prevCurrentIndexRef = useRef<number | null>(null);
+  // The phone's font-size setting is applied here (see quranFontScale), not by Android.
+  const flowSize = (sizes.arabic + 3) * quranFontScale();
+  const flowLine = ((sizes.arabicLine || 48) + 14) * quranFontScale();
+  const selBg = `${theme.accentWarm}14`;
 
   // Auto-update selection to follow the currently playing verse
   useEffect(() => {
@@ -297,7 +308,7 @@ const PageFrame = React.memo(function PageFrame({
 
         {/* Flowing Arabic — FULL WIDTH, no sidebar */}
         <View style={s.pageBody}>
-          <Text style={[s.pageFlow, { fontSize: sizes.arabic + 3, lineHeight: (sizes.arabicLine || 48) + 14, color: theme.arabicText }]}>
+          <Text allowFontScaling={false} style={[s.pageFlow, { fontSize: flowSize, lineHeight: flowLine, color: theme.arabicText }]}>
             {ayahs.map((ay, i) => {
               const gIdx = globalOffset + i;
               const playing = currentIndex === gIdx;
@@ -305,26 +316,32 @@ const PageFrame = React.memo(function PageFrame({
               const saved = isVerseSaved(surahNumber, ay.numberInSurah);
               // ay.numberInSurah is now guaranteed to be correct (1-based) from QuranService
               return (
-                <Text key={`page-ayah-${ay.numberInSurah}`}>
-                  <Text
-                    onPress={() => {
-                      if (sel) {
-                        setSelected(null);
-                      } else {
-                        setSelected(i);
-                        onSelectVerse(globalOffset + i);
-                      }
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                    }}
-                    style={[
-                      playing && { fontWeight: '700', color: theme.primary },
-                      sel && { backgroundColor: `${theme.accentWarm}14` },
-                      saved && !playing && !sel && { color: theme.primary },
-                    ]}
-                  >{ay.text}</Text>
-                  <Text style={{ color: theme.primaryMuted, fontSize: sizes.arabic - 4, fontWeight: playing ? '700' : '400' }}>
-                    {' ﴿'}{ay.numberInSurah.toLocaleString('ar-SA')}{'﴾ '}
-                  </Text>
+                <Text
+                  key={`page-ayah-${ay.numberInSurah}`}
+                  onPress={() => {
+                    if (sel) {
+                      setSelected(null);
+                    } else {
+                      setSelected(i);
+                      onSelectVerse(globalOffset + i);
+                    }
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                  }}
+                  style={[
+                    playing && { fontWeight: '700', color: theme.primary },
+                    sel && { backgroundColor: selBg },
+                    saved && !playing && !sel && { color: theme.primary },
+                  ]}
+                >
+                  {quranInline(quranTokens(ay.text), {
+                    fontSize: flowSize,
+                    color: playing || (saved && !sel) ? theme.primary : theme.arabicText,
+                    markerColor: theme.primaryMuted,
+                    ayah: ay.numberInSurah,
+                    keyPrefix: `${ay.numberInSurah}-`,
+                    highlight: sel ? { color: selBg, lineHeight: flowLine } : undefined,
+                  })}
+                  {' '}
                 </Text>
               );
             })}
@@ -453,11 +470,15 @@ const VerseCard = React.memo(function VerseCard({
             </TouchableOpacity>
           </View>
         </View>
-        <Text style={[
-          s.vArabic, 
-          { color: theme.arabicText, fontSize: sizes.arabic, lineHeight: sizes.arabicLine },
-          isPlaying && { fontWeight: '700' }
-        ]}>{arabicText}</Text>
+        <QuranText
+          text={arabicText}
+          ayah={ayahNumber}
+          fontSize={sizes.arabic}
+          lineHeight={sizes.arabicLine}
+          color={theme.arabicText}
+          markerColor={theme.primaryMuted}
+          style={[s.vArabic, isPlaying && { fontWeight: '700' }]}
+        />
         {hasTrans && (
           <View style={s.vTransWrap}>
             <View style={[s.vGoldLine, { backgroundColor: `${theme.accentWarm}4D` }]} />
@@ -718,7 +739,6 @@ export default function SurahScreen() {
   const [error, setError] = useState<string | null>(null);
   const [meta, setMeta] = useState<any>(null);
   const [ayahs, setAyahs] = useState<Ayah[]>([]);
-  const [bismillahText, setBismillahText] = useState<string | undefined>(undefined);
   const [bismillahAudio, setBismillahAudio] = useState<string | undefined>(undefined);
   const [showEnglish, setShowEnglish] = useState(false);
   const [showUrdu, setShowUrdu] = useState(false);
@@ -777,6 +797,14 @@ export default function SurahScreen() {
   const tafseerLang = useMemo(() => tafseerSources.find(t => t.id === selectedTafseerId)?.language || 'ur', [tafseerSources, selectedTafseerId]);
   const pages = useMemo(() => splitIntoPages(ayahs), [ayahs]);
   const playerBarH = 72 + insets.bottom;
+  // How many ayahs are drawn so far (all of them a few frames after the surah opens).
+  const [renderCount, setRenderCount] = useState(RENDER_FIRST);
+  useEffect(() => {
+    if (renderCount >= ayahs.length) return;
+    const id = requestAnimationFrame(() => setRenderCount((c) => Math.min(ayahs.length, c + RENDER_CHUNK)));
+    return () => cancelAnimationFrame(id);
+  }, [renderCount, ayahs.length]);
+  const allRendered = renderCount >= ayahs.length;
 
   // ─── Keep refs in sync with state for stable callbacks ───
   useEffect(() => { currentIndexRef.current = currentIndex; }, [currentIndex]);
@@ -1127,10 +1155,11 @@ export default function SurahScreen() {
     setLoading(true);
     setError(null);
     try {
-      const { meta: m, ayahs: a, bismillahText: bt, bismillahAudio: ba } = await QuranService.getSurah(surahNumber);
+      const { meta: m, ayahs: a, bismillahAudio: ba } = await QuranService.getSurah(surahNumber);
       setMeta(m);
+      // A deep link's ayah is drawn on the first frame, so it can be scrolled to.
+      setRenderCount(Math.max(RENDER_FIRST, Math.min(a.length, (startAyahParam || 0) + 8)));
       setAyahs(a);
-      setBismillahText(bt);
       setBismillahAudio(ba);
       setError(null);
       Animated.timing(contentFade, { toValue: 1, duration: 500, delay: 200, useNativeDriver: true }).start();
@@ -1442,8 +1471,8 @@ export default function SurahScreen() {
           {/* ═══ MUSHAF PAGE MODE ═══ */}
           {isPageMode && (
             <>
-              {surahNumber !== 9 && <SurahIntro isPageMode bismillahText={bismillahText} />}
-              {pages.map((pg, pIdx) => (
+              {surahNumber !== 1 && surahNumber !== 9 && <SurahIntro isPageMode />}
+              {pages.map((pg, pIdx) => pageGlobalOffset(pages, pIdx) >= renderCount ? null : (
                 <View
                   key={`page-${pIdx}`}
                   onLayout={(e) => {
@@ -1473,19 +1502,21 @@ export default function SurahScreen() {
                   />
                 </View>
               ))}
-              <View style={s.endWrap}>
-                <HeroOrnament onSurface style={s.orn} />
-                <Text style={[s.endVerse, { color: theme.primaryMuted }]}>صَدَقَ اللّٰهُ الْعَظِيْمُ</Text>
-                <Text style={[s.endTrans, { color: theme.textTertiary }]}>Allah the Almighty has spoken the truth</Text>
-              </View>
+              {allRendered && (
+                <View style={s.endWrap}>
+                  <HeroOrnament onSurface style={s.orn} />
+                  <Text style={[s.endVerse, { color: theme.primaryMuted }]}>صَدَقَ اللّٰهُ الْعَظِيْمُ</Text>
+                  <Text style={[s.endTrans, { color: theme.textTertiary }]}>Allah the Almighty has spoken the truth</Text>
+                </View>
+              )}
             </>
           )}
 
           {/* ═══ CARD MODE ═══ */}
           {!isPageMode && (
             <>
-              {surahNumber !== 9 && <SurahIntro isPageMode={false} bismillahText={bismillahText} />}
-              {ayahs.map((ay, i) => (
+              {surahNumber !== 1 && surahNumber !== 9 && <SurahIntro isPageMode={false} />}
+              {ayahs.slice(0, renderCount).map((ay, i) => (
                 // ay.numberInSurah is now guaranteed to be correct (1-based) from QuranService
                 <View key={`ayah-${ay.numberInSurah}`} onLayout={(e) => { ayahLayouts.current[i] = { y: e.nativeEvent.layout.y }; }}>
                   <VerseCard
@@ -1500,13 +1531,15 @@ export default function SurahScreen() {
                   />
                 </View>
               ))}
-              <View style={s.endWrap}>
-                <HeroOrnament onSurface style={s.orn} />
-                <Text style={[s.endLabel, { color: theme.textTertiary }]}>End of {meta?.englishName}</Text>
-                <View style={[s.endDiv, { backgroundColor: theme.border }]} />
-                <Text style={[s.endVerse, { color: theme.primaryMuted }]}>صَدَقَ اللّٰهُ الْعَظِيْمُ</Text>
-                <Text style={[s.endTrans, { color: theme.textTertiary }]}>Allah the Almighty has spoken the truth</Text>
-              </View>
+              {allRendered && (
+                <View style={s.endWrap}>
+                  <HeroOrnament onSurface style={s.orn} />
+                  <Text style={[s.endLabel, { color: theme.textTertiary }]}>End of {meta?.englishName}</Text>
+                  <View style={[s.endDiv, { backgroundColor: theme.border }]} />
+                  <Text style={[s.endVerse, { color: theme.primaryMuted }]}>صَدَقَ اللّٰهُ الْعَظِيْمُ</Text>
+                  <Text style={[s.endTrans, { color: theme.textTertiary }]}>Allah the Almighty has spoken the truth</Text>
+                </View>
+              )}
             </>
           )}
         </ScrollView>

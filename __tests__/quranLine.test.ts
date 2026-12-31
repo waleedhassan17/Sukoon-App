@@ -120,4 +120,9 @@ describe('the phone\'s font-size setting', () => {
       expect(texts - fixed).toBe(file.endsWith('mushaf.tsx') ? 2 : 0);
     }
   });
+  it('is applied by QuranText itself, with the boxes sized to match', () => {
+    const src = read('components/quran/QuranText.tsx');
+    expect(src).toContain('allowFontScaling={false}');
+    expect(src).toContain('PixelRatio.getFontScale()');
+  });
 });

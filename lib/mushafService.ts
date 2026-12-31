@@ -187,6 +187,36 @@ export function tokensText(tokens: QuranToken[]): string {
   return tokens.map((t) => t.text).join(' ').replace(/ {2,}/g, ' ').trim();
 }
 
+/** Each ayah of a surah in the Indo-Pak text, by its number (1-based; index 0 unused). */
+export function indoPakAyahTexts(surah: number): string[] {
+  const out: string[] = [''];
+  for (const a of surahAyahs(surah)) out[a.n] = tokensText(a.tokens);
+  return out;
+}
+
+/**
+ * An ayah's letters without vowels, marks, alifs or hamza seats: what the Uthmani and Indo-Pak
+ * spellings of the same ayah share (ٱلۡعَٰلَمِينَ and الۡعٰلَمِيۡنَ both give لعلمين).
+ */
+export function ayahSkeleton(text: string): string {
+  return text
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/[^\u0628-\u063A\u0641-\u064A]/g, '')
+    .replace(/\u0627/g, '');
+}
+
+/**
+ * The number of the ayah of `surah` whose text this is, in any spelling (a bookmark's saved
+ * Arabic), or null when it matches none or more than one.
+ */
+export function ayahNumberOfText(surah: number, text: string): number | null {
+  const key = ayahSkeleton(text);
+  if (!key) return null;
+  const hits = surahAyahs(surah).filter((a) => ayahSkeleton(tokensText(a.tokens)) === key);
+  return hits.length === 1 ? hits[0].n : null;
+}
+
 let bismillah: QuranToken[] | null = null;
 
 /** The Bismillah as the Mushaf writes it (1:1, without its ayah number), for heading rows. */

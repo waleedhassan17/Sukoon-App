@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DataSyncService } from '@/lib/dataSyncService';
+import { ayahNumberOfText } from '@/lib/mushafService';
 
 export interface SavedVerse {
   surah: number;
@@ -23,6 +24,36 @@ interface SavedVersesContextType {
   getTodaySavedCount: () => number;
 }
 
+/**
+ * The reader once numbered Al-Fatiha from اَلۡحَمۡدُ (its Bismillah unnumbered), so its bookmarks
+ * hold an ayah number one too low. Each Al-Fatiha bookmark takes the number of the ayah its
+ * saved Arabic is; anything that matches no ayah keeps its number. Returns `verses` itself
+ * when nothing changes.
+ */
+export function withFatihaNumbers(verses: SavedVerse[]): SavedVerse[] {
+  let changed = false;
+  const seen = new Set<string>();
+  const out: SavedVerse[] = [];
+  for (const v of verses) {
+    let verse = v;
+    if (v.surah === 1 && v.arabic) {
+      const n = ayahNumberOfText(1, v.arabic);
+      if (n != null && n !== v.ayah) {
+        verse = { ...v, ayah: n };
+        changed = true;
+      }
+    }
+    const key = `${verse.surah}:${verse.ayah}`;
+    if (seen.has(key)) {
+      changed = true; // the same ayah saved under both numbers: keep the newer (first) one
+      continue;
+    }
+    seen.add(key);
+    out.push(verse);
+  }
+  return changed ? out : verses;
+}
+
 const SavedVersesContext = createContext<SavedVersesContextType>({
   savedVerses: [],
   saveVerse: () => {},
@@ -40,7 +71,11 @@ export function SavedVersesProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then(data => {
-      if (data) setSavedVerses(JSON.parse(data));
+      if (!data) return;
+      const stored: SavedVerse[] = JSON.parse(data);
+      const fixed = withFatihaNumbers(stored);
+      if (fixed === stored) setSavedVerses(stored);
+      else persist(fixed);
     }).catch(() => {});
   }, []);
 

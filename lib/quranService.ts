@@ -22,6 +22,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cleanQuranEncTranslation, cleanUthmaniText, hasPresentationLetters, standardArabicLetters, stripHtmlFromTranslation } from './quranText';
+import { indoPakAyahTexts } from './mushafService';
 
 // fawazahmed0/quran-api — CDN-hosted Arabic Quran text (Quran Academy Uthmani)
 const FAWAZ_QURAN_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1';
@@ -35,6 +36,15 @@ const BACKUP_QURAN_BASE = 'https://quran-api.com/api/v2';
 // QuranEnc translation keys (Saudi Government — most authentic)
 const QURANENC_ENGLISH_KEY = 'english_saheeh'; // Saheeh International
 const QURANENC_URDU_KEY = 'urdu_junagarhi';   // Muhammad Junagarhi
+// The same translations on quran.com, for the fallback download.
+const QURANCOM_ENGLISH_ID = 20; // Saheeh International
+const QURANCOM_URDU_ID = 54;    // Maulana Muhammad Junagarhi
+
+/** A quran.com verse's translation by its resource id (the response does not keep the order asked). */
+function translationText(verse: any, id: number): string {
+  const list: any[] = verse?.translations || [];
+  return list.find((t) => Number(t?.resource_id) === id)?.text || '';
+}
 
 // Cache keys
 const CACHE_KEYS = {
@@ -259,6 +269,83 @@ function normalizeAyahNumbering(ayahs: Ayah[]): Ayah[] {
   }));
 }
 
+/** The Bismillah where a download had none (it is shown from the Mushaf text, lib/mushafService). */
+const DEFAULT_BISMILLAH = '\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0640\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
+
+/** The Bismillah's English as the reader shows it above every surah. */
+const BISMILLAH_ENGLISH = 'In the name of Allah, the Most Gracious, the Most Merciful';
+
+/**
+ * A surah as the reader shows it, from a fresh download or any cached copy:
+ * - ayahs numbered 1…n;
+ * - Al-Fatiha with its Bismillah as ayah 1, as the Mushaf counts it. Copies cached before
+ *   this held six ayahs numbered from اَلۡحَمۡدُ; the Bismillah goes back in front (its audio
+ *   was kept as bismillahAudio) and the rest move up one;
+ * - the Arabic in the Indo-Pak text of the bundled 16-line Mushaf (lib/mushafService), the
+ *   text the Mushaf pages show, in place of the downloaded Uthmani text. Cached surahs are
+ *   corrected here, when read, so nothing has to be downloaded again;
+ * - translations held in presentation-form letters, which the Urdu font cannot draw, in
+ *   standard letters.
+ * Returns `data` itself when nothing changes.
+ */
+export function prepareSurahData(surahNumber: number, data: SurahData): SurahData {
+  let ayahs = data.ayahs;
+  let changed = false;
+
+  if (surahNumber === 1 && ayahs.length === 6) {
+    const first = ayahs[0];
+    ayahs = [
+      {
+        ...first,
+        number: 1,
+        numberInSurah: 1,
+        text: '',
+        translation: BISMILLAH_ENGLISH,
+        urduTranslation: '',
+        tafseer: undefined,
+        audio: data.bismillahAudio,
+      },
+      ...ayahs.map((a, i) => ({ ...a, number: i + 2, numberInSurah: i + 2 })),
+    ];
+    changed = true;
+  }
+
+  const numbered = normalizeAyahNumbering(ayahs);
+  if (numbered !== ayahs) { ayahs = numbered; changed = true; }
+
+  if (ayahs.some((a) => hasPresentationLetters(a.translation) || hasPresentationLetters(a.urduTranslation))) {
+    ayahs = ayahs.map((a) => ({
+      ...a,
+      ...(a.translation != null ? { translation: standardArabicLetters(a.translation) } : {}),
+      ...(a.urduTranslation != null ? { urduTranslation: standardArabicLetters(a.urduTranslation) } : {}),
+    }));
+    changed = true;
+  }
+
+  const indoPak = indoPakAyahTexts(surahNumber);
+  if (indoPak.length - 1 === ayahs.length && ayahs.some((a) => a.text !== indoPak[a.numberInSurah])) {
+    ayahs = ayahs.map((a) => (a.text === indoPak[a.numberInSurah] ? a : { ...a, text: indoPak[a.numberInSurah] }));
+    changed = true;
+  }
+
+  // Al-Fatiha's Bismillah is its first ayah, not a heading; At-Tawbah has none.
+  const noHeading = surahNumber === 1 || surahNumber === 9;
+  const bismillahText = noHeading ? undefined : data.bismillahText || DEFAULT_BISMILLAH;
+  const bismillahAudio = surahNumber === 1 ? undefined : data.bismillahAudio;
+  if (bismillahText !== data.bismillahText || bismillahAudio !== data.bismillahAudio) changed = true;
+
+  if (!changed) return data;
+  const out: SurahData = { ...data, ayahs, bismillahText };
+  if (bismillahAudio) out.bismillahAudio = bismillahAudio;
+  else delete out.bismillahAudio;
+  return out;
+}
+
+/** A copy cached before Al-Fatiha was counted with its Bismillah: fetch it again when online. */
+function isOldFatiha(surahNumber: number, data: SurahData): boolean {
+  return surahNumber === 1 && data.ayahs.length === 6;
+}
+
 /**
  * PRE-FILTER: Remove standalone Bismillah ayah from raw API response.
  *
@@ -277,11 +364,12 @@ function normalizeAyahNumbering(ayahs: Ayah[]): Ayah[] {
  *   Arabic[0] = Verse 1         English[0] = Verse 1 translation  ← CORRECT
  *   Arabic[1] = Verse 2         English[1] = Verse 2 translation  ← CORRECT
  *
- * Al-Fatiha (1): Bismillah IS also removed — shown via BismillahCard, not numbered.
+ * Al-Fatiha (1): the Bismillah is ayah 1 — kept.
  * At-Tawbah (9): No Bismillah — nothing to remove.
  */
 function preFilterStandaloneBismillah(rawAyahs: any[], surahNumber: number): any[] {
-  if (surahNumber === 9 || rawAyahs.length === 0) {
+  // Al-Fatiha: the Bismillah is ayah 1 and stays in the list.
+  if (surahNumber === 1 || surahNumber === 9 || rawAyahs.length === 0) {
     return rawAyahs;
   }
 
@@ -708,59 +796,42 @@ export const QuranService = {
    * Uses stale-while-revalidate pattern for instant loading
    */
   async getSurah(surahNumber: number): Promise<SurahData> {
-    // Default Bismillah text — used when API/cache doesn't include it
-    const DEFAULT_BISMILLAH = '\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0640\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
-
-    // Helper to ensure proper numbering AND Bismillah (handles legacy cached data)
-    const ensureProperData = (data: SurahData): SurahData => {
-      let normalizedAyahs = normalizeAyahNumbering(data.ayahs);
-      // Translations cached before standardArabicLetters() still hold presentation-form
-      // letters, which the Urdu font cannot draw: convert them here instead of purging
-      // the cache (that would take surahs away from someone offline).
-      if (normalizedAyahs.some((a) => hasPresentationLetters(a.translation) || hasPresentationLetters(a.urduTranslation))) {
-        normalizedAyahs = normalizedAyahs.map((a) => ({
-          ...a,
-          ...(a.translation != null ? { translation: standardArabicLetters(a.translation) } : {}),
-          ...(a.urduTranslation != null ? { urduTranslation: standardArabicLetters(a.urduTranslation) } : {}),
-        }));
-      }
-      // Guarantee Bismillah for all surahs except At-Tawbah (9)
-      let bismillahText = data.bismillahText;
-      if (surahNumber !== 9 && !bismillahText) {
-        bismillahText = DEFAULT_BISMILLAH;
-      }
-      // Only create new object if something changed
-      if (normalizedAyahs === data.ayahs && bismillahText === data.bismillahText) return data;
-      return { ...data, ayahs: normalizedAyahs, bismillahText };
+    // Every copy goes through prepareSurahData: numbering, Al-Fatiha's Bismillah, the Indo-Pak
+    // text. The prepared copy replaces the one in memory so it is done once.
+    const prepared = (data: SurahData): SurahData => {
+      const out = prepareSurahData(surahNumber, data);
+      surahDataCache.set(surahNumber, out);
+      return out;
     };
-    
-    // Return from memory cache immediately (with normalization for legacy data)
+    const fetchFresh = async () => prepared(await deduplicateRequest(`surah_${surahNumber}`, () => this.fetchAndCacheSurah(surahNumber)));
+
+    // Return from memory cache immediately
     const memoryCached = surahDataCache.get(surahNumber);
-    if (memoryCached) {
-      return ensureProperData(memoryCached);
+    if (memoryCached && !isOldFatiha(surahNumber, memoryCached)) {
+      return prepared(memoryCached);
     }
 
     // Check AsyncStorage cache
     const cacheKey = CACHE_KEYS.SURAH_DATA(surahNumber);
     const cached = await getCached<SurahData>(cacheKey);
-    
+
     if (cached?.data) {
-      // Normalize cached data (handles legacy cache with wrong numbering / missing Bismillah)
-      const normalizedData = ensureProperData(cached.data);
-      
-      // Store in memory for instant subsequent access
-      surahDataCache.set(surahNumber, normalizedData);
-      
+      // Al-Fatiha cached without its Bismillah: download it again (offline, the fetch falls
+      // back to this copy and prepareSurahData puts the Bismillah back).
+      if (isOldFatiha(surahNumber, cached.data)) return fetchFresh();
+
+      const normalizedData = prepared(cached.data);
+
       // Revalidate in background if stale
       if (isCacheStale(cached.timestamp)) {
         this.fetchAndCacheSurah(surahNumber).catch(() => {});
       }
-      
+
       return normalizedData;
     }
-    
+
     // No cache - fetch with deduplication
-    return deduplicateRequest(`surah_${surahNumber}`, () => this.fetchAndCacheSurah(surahNumber));
+    return fetchFresh();
   },
 
   /**
@@ -805,13 +876,7 @@ export const QuranService = {
         );
         if (cached?.data) {
           console.warn('[QuranService] Using stale cache for Surah', surahNumber);
-          const normalizedAyahs = normalizeAyahNumbering(cached.data.ayahs);
-          // Guarantee Bismillah for all surahs except At-Tawbah (9)
-          let bismillahText = cached.data.bismillahText;
-          if (surahNumber !== 9 && !bismillahText) {
-            bismillahText = '\u0628\u0650\u0633\u0652\u0645\u0650 \u0671\u0644\u0644\u0651\u064E\u0647\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0640\u0670\u0646\u0650 \u0671\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
-          }
-          const normalizedData: SurahData = { ...cached.data, ayahs: normalizedAyahs, bismillahText };
+          const normalizedData = prepareSurahData(surahNumber, cached.data);
           surahDataCache.set(surahNumber, normalizedData);
           return normalizedData;
         }
@@ -988,7 +1053,7 @@ export const QuranService = {
     }
 
     // ─── STEP 0: Capture Bismillah text from Arabic text ───
-    // Al-Fatiha (1): Bismillah IS verse 1 — extract it for the card, then remove from ayah list
+    // Al-Fatiha (1): Bismillah IS verse 1 — it stays in the list (prepareSurahData drops the heading)
     // At-Tawbah (9): No Bismillah at all
     let bismillahText: string | undefined;
     if (surahNumber !== 9 && arabicAyahs.length > 0) {
@@ -1009,14 +1074,8 @@ export const QuranService = {
       }
     }
 
-    // ─── Al-Fatiha special handling: verse 1 IS Bismillah ───
-    // Remove it from the ayah list so numbered verses start from الحمد لله رب العالمين
-    // The Bismillah is already captured above for the BismillahCard header.
-    if (surahNumber === 1 && arabicAyahs.length > 0 && isBismillahOnly((arabicAyahs[0]?.text || '').trim())) {
-      arabicAyahs.splice(0, 1);
-      if (englishAyahs.length > 0) englishAyahs.splice(0, 1);
-      if (urduAyahs.length > 0) urduAyahs.splice(0, 1);
-    }
+    // Al-Fatiha: the Bismillah is ayah 1, as the Mushaf counts it; it stays in the list with its
+    // translation and audio (prepareSurahData drops the heading and the separate audio).
 
     // ─── STEP 1: Build ayahs by combining Arabic text + translations ───
     // quran.com text_uthmani uses clean 1-based verse numbering with no extra Bismillah entry.
@@ -1077,7 +1136,7 @@ export const QuranService = {
       safeFetch(`${QURANCOM_BASE}/chapters/${surahNumber}?language=en`, 'Fetch chapter from quran.com'),
       safeFetch(
         `${QURANCOM_BASE}/verses/by_chapter/${surahNumber}` +
-          `?language=en&translations=131,149` +
+          `?language=en&translations=${QURANCOM_ENGLISH_ID},${QURANCOM_URDU_ID}` +
           `&fields=text_uthmani,verse_number,juz_number,page_number,hizb_number` +
           `&page=1&per_page=300`,
         'Fetch verses from quran.com',
@@ -1099,7 +1158,7 @@ export const QuranService = {
     };
 
     // ─── Capture Bismillah text from raw API BEFORE filtering ───
-    // Al-Fatiha (1): Bismillah IS verse 1 — extract for card, filter from ayah list
+    // Al-Fatiha (1): Bismillah IS verse 1 — it stays in the list (prepareSurahData drops the heading)
     // At-Tawbah (9): No Bismillah at all
     const rawVerses: any[] = versesJson?.verses || [];
     let bismillahText: string | undefined;
@@ -1131,8 +1190,8 @@ export const QuranService = {
       number: v.id,
       numberInSurah: v.verse_number,
       text: cleanUthmaniText(v.text_uthmani || v.text_imlaei || v.text || ''),
-      translation: stripHtmlFromTranslation(v.translations?.[0]?.text || ''),
-      urduTranslation: stripHtmlFromTranslation(v.translations?.[1]?.text || ''),
+      translation: stripHtmlFromTranslation(translationText(v, QURANCOM_ENGLISH_ID)),
+      urduTranslation: stripHtmlFromTranslation(translationText(v, QURANCOM_URDU_ID)),
       audio: v.audio?.url || null,
       juz: v.juz_number || 1,
       page: v.page_number || 1,
