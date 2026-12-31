@@ -57,7 +57,7 @@ export default function ParahListScreen() {
   }, []);
 
   const openJuz = (j: Juz) => {
-    const page = juzPages[j.number - 1] || j.page;
+    const page = juzPages[j.number - 1];
     router.push(`/quran/mushaf?lines=${linesPerPage}&startPage=${page}&juz=${j.number}` as any);
   };
 
@@ -81,7 +81,7 @@ export default function ParahListScreen() {
           </Text>
         </View>
         <View style={styles.cardRight}>
-          <Text style={[styles.pageLabel, { color: theme.textTertiary }]}>p.{item.page}</Text>
+          <Text style={[styles.pageLabel, { color: theme.textTertiary }]}>p.{juzPages[item.number - 1]}</Text>
           <DirChevron dir="forward" size={16} color={theme.textTertiary} />
         </View>
       </TouchableOpacity>

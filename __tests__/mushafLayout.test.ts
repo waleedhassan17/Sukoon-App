@@ -6,6 +6,7 @@
 import layout15 from '../assets/mushaf/layout-15.json';
 import layout16 from '../assets/mushaf/layout-16.json';
 import { juzForPage, type MushafLayout } from '../lib/mushafService';
+import { JUZ_LIST } from '../lib/juzData';
 
 const editions: [number, MushafLayout][] = [[15, layout15 as MushafLayout], [16, layout16 as MushafLayout]];
 
@@ -34,6 +35,29 @@ describe.each(editions)('%i-line layout', (lines, layout) => {
     for (let j = 2; j < last; j++) expect(layout.juzPages[j] - layout.juzPages[j - 1]).toBe(step);
     expect(juzForPage(layout, layout.juzPages[2])).toBe(3);
     expect(juzForPage(layout, layout.juzPages[2] - 1)).toBe(2);
+  });
+
+  it('opens each para\'s page with the para\'s first verse (Indo-Pak paras, lib/juzData.ts)', () => {
+    // The verse of the first word on every page: surah from the banners, ayah from the numbers.
+    const firstVerse: Record<number, string> = {};
+    let surah = 0;
+    let ayah = 0;
+    for (let p = 1; p <= layout.totalPages; p++) {
+      for (const r of layout.pages[String(p)]) {
+        if (r.t === 's') { surah = r.n!; ayah = 0; continue; }
+        if (r.t !== 'a') continue;
+        for (const tok of (r.w || '').split(' ').filter(Boolean)) {
+          if (!firstVerse[p] && /[\u0621-\u064A]/.test(tok)) firstVerse[p] = `${surah}:${ayah + 1}`;
+          const digits = tok.replace(/[^\u0660-\u0669]/g, '');
+          if (digits && digits === tok.replace(/[\u200B\u200F\uFEFF]/g, '')) {
+            ayah = Number([...digits].map((d) => d.charCodeAt(0) - 0x0660).join(''));
+          }
+        }
+      }
+    }
+    JUZ_LIST.forEach((j, i) => {
+      expect([j.number, firstVerse[layout.juzPages[i]]]).toEqual([j.number, `${j.startSurah}:${j.startAyah}`]);
+    });
   });
 
   it('gives all 114 surahs a banner; the 15-line a Bismillah row to every surah but 1 and 9', () => {

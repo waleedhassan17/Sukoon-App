@@ -22,6 +22,7 @@
 import fs from 'fs';
 import path from 'path';
 import { qcWords } from './qurancomPages';
+import { JUZ_LIST } from '../lib/juzData';
 
 interface Row { t: 's' | 'b' | 'a'; n?: number; c?: number; w?: string }
 interface Layout { linesPerPage: number; totalPages: number; name: string; juzPages: number[]; pages: Record<string, Row[]> }
@@ -44,11 +45,7 @@ const EDITIONS = [
 ];
 
 /** The first verse of each para in the Indo-Pak Mushaf (named after its first words). */
-const PARA_STARTS = [
-  '1:1', '2:142', '2:253', '3:92', '4:24', '4:148', '5:83', '6:111', '7:88', '8:41',
-  '9:94', '11:6', '12:53', '15:2', '17:1', '18:75', '21:1', '23:1', '25:21', '27:60',
-  '29:45', '33:31', '36:22', '39:32', '41:47', '46:1', '51:31', '58:1', '67:1', '78:1',
-];
+const PARA_STARTS = JUZ_LIST.map((j) => `${j.startSurah}:${j.startAyah}`);
 
 const LETTER = /[\u0621-\u063A\u0641-\u064A\u066E\u066F\u0671-\u06D3\u06D5]/;
 const DIGIT = /[\u0660-\u0669\u06F0-\u06F9]/;
