@@ -569,7 +569,7 @@ export default function SettingsScreen() {
                   <Text style={[styles.closingDecoChar, { color: theme.onHeroWarm }]}>﷽</Text>
                 </View>
                 <Text style={styles.closingArabic}>
-                  وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُٓ
+                  وَمَنۡ يَّتَوَكَّلۡ عَلَى اللّٰهِ فَهُوَ حَسۡبُهٗ
                 </Text>
                 <View style={styles.closingDivider} />
                 <Text style={styles.closingEnglish}>

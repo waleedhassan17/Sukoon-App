@@ -1254,9 +1254,9 @@ export const QuranService = {
       } catch {
         // Hardcoded fallback
         return {
-          arabic: 'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
-          english: 'Verily, in the remembrance of Allah do hearts find rest.',
-          urdu: 'سن لو! اللہ کے ذکر سے ہی دلوں کو اطمینان نصیب ہوتا ہے',
+          arabic: 'اَلَا بِذِكۡرِ اللّٰهِ تَطۡمَٮِٕنُّ الۡقُلُوۡبُ',
+          english: 'Unquestionably, by the remembrance of Allāh hearts are assured.',
+          urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.',
           surah: 13,
           ayah: 28,
           surahName: 'Ar-Ra\'d',

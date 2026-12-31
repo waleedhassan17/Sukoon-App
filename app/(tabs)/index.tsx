@@ -792,13 +792,13 @@ export default function HomeScreen() {
                 </View>
 
                 <Text style={styles.closingArabic}>
-                  أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ
+                  اَلَا بِذِكۡرِ اللّٰهِ تَطۡمَٮِٕنُّ الۡقُلُوۡبُ
                 </Text>
 
                 <View style={[styles.closingQuoteLine, { backgroundColor: theme.onHeroWarm + '59' }]} />
 
                 <Text style={styles.closingEnglish}>
-                  "Verily, in the remembrance of Allah{'\n'}do hearts find rest."
+                  "Unquestionably, by the remembrance{'\n'}of Allāh hearts are assured."
                 </Text>
                 <Text style={[styles.closingRef, { color: theme.textOnDarkMuted }]}>Surah Ar-Ra'd · 13:28</Text>
               </LinearGradient>
