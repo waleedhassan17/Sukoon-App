@@ -569,11 +569,11 @@ export default function SettingsScreen() {
                   <Text style={[styles.closingDecoChar, { color: theme.onHeroWarm }]}>﷽</Text>
                 </View>
                 <Text style={styles.closingArabic}>
-                  وَمَن يَتَوَكَّلْ عَلَى اللَّهِ فَهُوَ حَسْبُهُ
+                  وَمَن يَتَوَكَّلْ عَلَى ٱللَّهِ فَهُوَ حَسْبُهُٓ
                 </Text>
                 <View style={styles.closingDivider} />
                 <Text style={styles.closingEnglish}>
-                  "And whoever relies upon Allah,{'\n'}then He is sufficient for him."
+                  "And whoever relies upon Allāh -{'\n'}then He is sufficient for him."
                 </Text>
                 <Text style={[styles.closingRef, { color: theme.textOnDarkMuted }]}>Surah At-Talaq · 65:3</Text>
               </LinearGradient>
