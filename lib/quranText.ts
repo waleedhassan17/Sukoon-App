@@ -13,7 +13,7 @@
  */
 export function stripHtmlFromTranslation(text: string): string {
   if (!text) return '';
-  return text
+  return standardArabicLetters(text
     .replace(/<[^>]+>/g, '')              // Remove all HTML tags
     .replace(/&nbsp;/g, ' ')              // Non-breaking space
     .replace(/&amp;/g, '&')               // Ampersand
@@ -25,7 +25,33 @@ export function stripHtmlFromTranslation(text: string): string {
     .replace(/&#(\d+);/g, (_, code) =>    // Numeric entities
       String.fromCharCode(parseInt(code, 10)))
     .replace(/\s{2,}/g, ' ')              // Collapse multiple spaces
-    .trim();
+    .trim());
+}
+
+/** Arabic presentation-form letters: positional forms (U+FB50–U+FBFF, U+FE80–U+FEFC). */
+const PRESENTATION_LETTERS = /[\uFB50-\uFBFF\uFE80-\uFEFC]/g;
+
+/**
+ * Arabic presentation forms → the ordinary letters.
+ *
+ * Some sources store a few letters as legacy positional forms: QuranEnc's
+ * Junagarhi Urdu has U+FEFB "ﻻ" for lam-alef in words like والا, and U+FEC7 for
+ * the zah of حفاظت. Jameel Noori Nastaleeq has no glyphs for those code points,
+ * so the phone drew those letters mid-word in a fallback font. NFKC maps each
+ * to the plain letters, which the font then joins itself; the words are
+ * unchanged.
+ *
+ * Only letter forms are converted: the spacing harakat forms (U+FE70–U+FE7F)
+ * would gain a space, and honorific ligatures such as ﷺ would expand into a
+ * whole phrase.
+ */
+export function standardArabicLetters(text: string): string {
+  return text.replace(PRESENTATION_LETTERS, (c) => c.normalize('NFKC'));
+}
+
+/** True when `text` still holds presentation-form letters (see standardArabicLetters). */
+export function hasPresentationLetters(text: string | null | undefined): boolean {
+  return !!text && /[\uFB50-\uFBFF\uFE80-\uFEFC]/.test(text);
 }
 
 /** QuranEnc translation text: footnote markers like "[1]" out, then HTML. */

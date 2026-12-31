@@ -21,7 +21,7 @@
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { cleanQuranEncTranslation, cleanUthmaniText, stripHtmlFromTranslation } from './quranText';
+import { cleanQuranEncTranslation, cleanUthmaniText, hasPresentationLetters, standardArabicLetters, stripHtmlFromTranslation } from './quranText';
 
 // fawazahmed0/quran-api — CDN-hosted Arabic Quran text (Quran Academy Uthmani)
 const FAWAZ_QURAN_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1';
@@ -713,7 +713,17 @@ export const QuranService = {
 
     // Helper to ensure proper numbering AND Bismillah (handles legacy cached data)
     const ensureProperData = (data: SurahData): SurahData => {
-      const normalizedAyahs = normalizeAyahNumbering(data.ayahs);
+      let normalizedAyahs = normalizeAyahNumbering(data.ayahs);
+      // Translations cached before standardArabicLetters() still hold presentation-form
+      // letters, which the Urdu font cannot draw: convert them here instead of purging
+      // the cache (that would take surahs away from someone offline).
+      if (normalizedAyahs.some((a) => hasPresentationLetters(a.translation) || hasPresentationLetters(a.urduTranslation))) {
+        normalizedAyahs = normalizedAyahs.map((a) => ({
+          ...a,
+          ...(a.translation != null ? { translation: standardArabicLetters(a.translation) } : {}),
+          ...(a.urduTranslation != null ? { urduTranslation: standardArabicLetters(a.urduTranslation) } : {}),
+        }));
+      }
       // Guarantee Bismillah for all surahs except At-Tawbah (9)
       let bismillahText = data.bismillahText;
       if (surahNumber !== 9 && !bismillahText) {

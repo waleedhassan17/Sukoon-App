@@ -7,6 +7,8 @@
 import {
   cleanQuranEncTranslation,
   cleanUthmaniText,
+  hasPresentationLetters,
+  standardArabicLetters,
   stripHtmlFromTranslation,
 } from '../lib/quranText';
 
@@ -50,5 +52,28 @@ describe('cleanUthmaniText', () => {
 
   it('maps presentation forms back to standard letters', () => {
     expect(cleanUthmaniText('\uFB50')).toBe('\u0671');
+  });
+});
+
+describe('standardArabicLetters', () => {
+  it('turns stored positional forms into the letters Nastaliq can draw', () => {
+    // As QuranEnc's Junagarhi Urdu stores them: والا with U+FEFB, حفاظت with U+FEC7.
+    expect(standardArabicLetters('وا\uFEFB')).toBe('والا');
+    expect(standardArabicLetters('حفا\uFEC7ت')).toBe('حفاظت');
+    expect(standardArabicLetters('\uFE82')).toBe('\u0622');
+  });
+
+  it('leaves honorifics, spacing harakat and ordinary text alone', () => {
+    expect(standardArabicLetters('Muhammad ﷺ')).toBe('Muhammad ﷺ');
+    expect(standardArabicLetters('\uFE70')).toBe('\uFE70');
+    expect(standardArabicLetters('اللہ تعالیٰ ہی معبود برحق ہے')).toBe('اللہ تعالیٰ ہی معبود برحق ہے');
+  });
+
+  it('is idempotent and runs inside every translation clean-up', () => {
+    const once = standardArabicLetters('وا\uFEFB حفا\uFEC7ت');
+    expect(standardArabicLetters(once)).toBe(once);
+    expect(cleanQuranEncTranslation('وا\uFEFB[1]')).toBe('والا');
+    expect(hasPresentationLetters(cleanQuranEncTranslation('حفا\uFEC7ت'))).toBe(false);
+    expect(hasPresentationLetters('وا\uFEFB')).toBe(true);
   });
 });
