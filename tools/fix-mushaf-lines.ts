@@ -1,0 +1,284 @@
+/**
+ * Corrects the line breaks, missing Bismillah rows and para start pages of the bundled Mushaf
+ * layouts (assets/mushaf/layout-15.json, layout-16.json) against quran.com's page data for the
+ * same printed editions: mushaf 6 "Indopak 15 lines" and mushaf 7 "Indopak 16 lines".
+ *
+ * Our layouts come from the QUL databases. An audit (2026-12-31) found blocks of lines in each
+ * that break one word late: the first line of a block holds one word too many, every line after
+ * it starts one word late, and the short last line of a surah takes up the difference. Inside
+ * those blocks lines begin with the previous ayah's number (impossible in print) and pages end
+ * on a stray word; quran.com's lines agree with its second 16-line edition (QPC Nastaleeq,
+ * mushaf 15) on every line of those blocks. Elsewhere a few single lines differ where quran.com
+ * is the one in error (wrong ayah numbers on its pages), so only the blocks below are rebuilt.
+ *
+ * Every word keeps its exact text: the tool only moves line breaks. It matches our tokens to
+ * quran.com's words by their letters and digits, checks that the two texts are the same
+ * throughout, and checks the result (no line starting with an ayah number or a stop sign, the
+ * word sequence unchanged, every page with its number of lines).
+ *
+ * Run: TMPDIR=/dev/shm npx sucrase-node tools/fix-mushaf-lines.ts [--write]
+ * quran.com pages are cached in $QURANCOM_PAGES (default /dev/shm/qcp) as m<id>/p<page>.json.
+ */
+import fs from 'fs';
+import path from 'path';
+import { qcWords } from './qurancomPages';
+
+interface Row { t: 's' | 'b' | 'a'; n?: number; c?: number; w?: string }
+interface Layout { linesPerPage: number; totalPages: number; name: string; juzPages: number[]; pages: Record<string, Row[]> }
+
+const ROOT = path.join(__dirname, '..');
+const WRITE = process.argv.includes('--write');
+
+const EDITIONS = [
+  {
+    lines: 15,
+    mushaf: 6,
+    // [first page, first row] .. [last page, last row], rows counted from 1 on the page.
+    blocks: [[[27, 9], [49, 15]], [[177, 11], [186, 15]], [[254, 8], [255, 4]]],
+  },
+  {
+    lines: 16,
+    mushaf: 7,
+    blocks: [[[5, 8], [5, 9]], [[25, 7], [45, 3]], [[160, 3], [168, 11]], [[229, 6], [230, 1]]],
+  },
+];
+
+/** The first verse of each para in the Indo-Pak Mushaf (named after its first words). */
+const PARA_STARTS = [
+  '1:1', '2:142', '2:253', '3:92', '4:24', '4:148', '5:83', '6:111', '7:88', '8:41',
+  '9:94', '11:6', '12:53', '15:2', '17:1', '18:75', '21:1', '23:1', '25:21', '27:60',
+  '29:45', '33:31', '36:22', '39:32', '41:47', '46:1', '51:31', '58:1', '67:1', '78:1',
+];
+
+const LETTER = /[\u0621-\u063A\u0641-\u064A\u066E\u066F\u0671-\u06D3\u06D5]/;
+const DIGIT = /[\u0660-\u0669\u06F0-\u06F9]/;
+const HIZB = '\u06DE';
+const SIGN_START = /^[\u0615\u06D6-\u06DB\u06E9\uE01A-\uE022]/;
+
+/** A token's letters and digits (digits as ASCII): what both sources must agree on. */
+function skeleton(s: string): string {
+  let out = '';
+  for (const ch of s) {
+    if (LETTER.test(ch)) out += ch;
+    else if (DIGIT.test(ch)) out += String((ch.codePointAt(0)! & 0xf) % 10);
+  }
+  return out;
+}
+
+function fail(msg: string): never {
+  console.error(`FAILED: ${msg}`);
+  process.exit(1);
+}
+
+async function fix(ed: (typeof EDITIONS)[number]) {
+  const file = path.join(ROOT, 'assets', 'mushaf', `layout-${ed.lines}.json`);
+  const layout: Layout = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const N = layout.totalPages;
+  const qc = await qcWords(ed.mushaf, N);
+  console.log(`\n${ed.lines}-line: ${N} pages; quran.com mushaf ${ed.mushaf}: ${qc.length} words`);
+
+  // ── 1. Our tokens, in reading order ──
+  type Tok = { page: number; row: number; text: string; qc: number };
+  const toks: Tok[] = [];
+  for (let p = 1; p <= N; p++) {
+    layout.pages[String(p)].forEach((r, row) => {
+      if (r.t !== 'a') return;
+      for (const text of (r.w || '').split(' ')) if (text) toks.push({ page: p, row, text, qc: -1 });
+    });
+  }
+
+  // ── 2. Match by letters: both texts must be the same ──
+  const qcOf: number[] = []; // skeleton char → quran.com word
+  let qcSkel = '';
+  qc.forEach((w, i) => {
+    const s = skeleton(w.text);
+    qcSkel += s;
+    for (let k = 0; k < s.length; k++) qcOf.push(i);
+  });
+  let pos = 0;
+  for (const t of toks) {
+    const s = skeleton(t.text);
+    if (!s) continue;
+    if (qcSkel.slice(pos, pos + s.length) !== s) {
+      fail(`text differs at p${t.page} row ${t.row + 1} «${t.text}» vs quran.com «${qc[qcOf[pos]]?.text}» (${qc[qcOf[pos]]?.loc})`);
+    }
+    const first = qc[qcOf[pos]];
+    const last = qc[qcOf[pos + s.length - 1]];
+    if (first.page !== last.page || first.line !== last.line) fail(`«${t.text}» spans two quran.com lines`);
+    t.qc = qcOf[pos];
+    pos += s.length;
+  }
+  if (pos !== qcSkel.length) fail(`quran.com has ${qcSkel.length - pos} more letters`);
+  // Tokens without letters (signs, lone marks) go with the word before; ۞ with the word after.
+  for (let i = 0; i < toks.length; i++) {
+    if (toks[i].qc >= 0 || toks[i].text.includes(HIZB)) continue;
+    toks[i].qc = toks[i - 1].qc;
+  }
+  for (let i = toks.length - 1; i >= 0; i--) if (toks[i].qc < 0) toks[i].qc = toks[i + 1].qc;
+  console.log(`  text identical: ${toks.length} tokens matched`);
+
+  // ── 3. Missing Bismillah rows: quran.com leaves two lines for the heading, we have one ──
+  const added: number[] = [];
+  for (let p = 1; p <= N; p++) {
+    const rows = layout.pages[String(p)];
+    if (rows.length !== layout.linesPerPage - 1) continue;
+    const used = new Set(qc.filter((w) => w.page === p).map((w) => w.line));
+    rows.forEach((r, i) => {
+      if (r.t !== 's' || rows[i + 1]?.t === 'b' || r.n === 1 || r.n === 9) return;
+      const qcLine = i + 1; // quran.com line of the banner, if the rows before match
+      if (!used.has(qcLine) && !used.has(qcLine + 1) && used.has(qcLine + 2)) added.push(p);
+    });
+  }
+  for (const p of added) {
+    const rows = layout.pages[String(p)];
+    const i = rows.findIndex((r, k) => r.t === 's' && rows[k + 1]?.t !== 'b');
+    rows.splice(i + 1, 0, { t: 'b' });
+    for (const t of toks) if (t.page === p && t.row > i) t.row++;
+  }
+  console.log(`  Bismillah rows added: ${added.length ? added.map((p) => `p${p}`).join(', ') : 'none'}`);
+
+  // ── 4. Where quran.com breaks each line: its lines on a page, in order, are our ayah rows ──
+  // On a few pages quran.com numbers its lines wrongly (it skips the surah heading and merges
+  // two lines into one); words there keep their place, and no listed block may touch them.
+  const target = new Map<number, [number, number]>(); // quran.com page*100+line → [page, row]
+  const unreliable: number[] = [];
+  for (let p = 1; p <= N; p++) {
+    const rows = layout.pages[String(p)];
+    const ayahRows = rows.map((r, i) => (r.t === 'a' ? i : -1)).filter((i) => i >= 0);
+    const qcLines = [...new Set(qc.filter((w) => w.page === p).map((w) => w.line))].sort((a, b) => a - b);
+    if (qcLines.length !== ayahRows.length) {
+      unreliable.push(p);
+      continue;
+    }
+    qcLines.forEach((line, k) => target.set(p * 100 + line, [p, ayahRows[k]]));
+  }
+  console.log(`  pages where quran.com's line numbers are wrong (left as they are): ${unreliable.join(', ') || 'none'}`);
+  for (const [[p0], [p1]] of ed.blocks) {
+    if (unreliable.some((p) => p >= p0 && p <= p1)) fail(`block p${p0}..p${p1} touches a page quran.com numbers wrongly`);
+  }
+
+  // ── 5. Rebuild the rows inside the listed blocks only ──
+  const order = (p: number, row: number) => p * 100 + row;
+  const inBlock = (p: number, row: number) =>
+    ed.blocks.some(([[p0, r0], [p1, r1]]) => order(p, row) >= order(p0, r0 - 1) && order(p, row) <= order(p1, r1 - 1));
+  const newText = new Map<number, string[]>(); // order(page,row) → tokens
+  const diffRows: number[] = [];
+  const oldText = new Map<number, string[]>();
+  for (const t of toks) {
+    const w = qc[t.qc];
+    const [p, row] = target.get(w.page * 100 + w.line) ?? [t.page, t.row];
+    const k = order(p, row);
+    if (!newText.has(k)) newText.set(k, []);
+    newText.get(k)!.push(t.text);
+    const ko = order(t.page, t.row);
+    if (!oldText.has(ko)) oldText.set(ko, []);
+    oldText.get(ko)!.push(t.text);
+  }
+  for (const k of new Set([...newText.keys(), ...oldText.keys()])) {
+    if ((newText.get(k) || []).join(' ') !== (oldText.get(k) || []).join(' ')) diffRows.push(k);
+  }
+  diffRows.sort((a, b) => a - b);
+
+  // Group differing rows into runs of consecutive ayah rows.
+  const allAyah: number[] = [];
+  for (let p = 1; p <= N; p++) layout.pages[String(p)].forEach((r, i) => r.t === 'a' && allAyah.push(order(p, i)));
+  const idx = new Map(allAyah.map((k, i) => [k, i]));
+  const runs: number[][] = [];
+  for (const k of diffRows) {
+    const last = runs[runs.length - 1];
+    if (last && idx.get(k)! === idx.get(last[last.length - 1])! + 1) last.push(k);
+    else runs.push([k]);
+  }
+  const fmt = (k: number) => `p${Math.floor(k / 100)} r${(k % 100) + 1}`;
+  let applied = 0;
+  for (const run of runs) {
+    const a = run[0];
+    const b = run[run.length - 1];
+    const listed = run.every((k) => inBlock(Math.floor(k / 100), k % 100));
+    console.log(`  ${listed ? 'REBUILT' : 'kept   '} ${fmt(a)} → ${fmt(b)}: ${run.length} line(s)`);
+    if (!listed) {
+      const show = (m: Map<number, string[]>) => run.map((k) => (m.get(k) || []).join(' ')).join('  ‖  ');
+      console.log(`           ours:      ${show(oldText)}`);
+      console.log(`           quran.com: ${show(newText)}`);
+      continue;
+    }
+    for (const k of run) {
+      const row = layout.pages[String(Math.floor(k / 100))][k % 100];
+      row.w = (newText.get(k) || []).join(' ');
+      applied++;
+    }
+  }
+  for (const [[p0, r0], [p1, r1]] of ed.blocks) {
+    // Either the whole block is one run of differing lines, or (a second run) none of it differs.
+    const exact = runs.some((run) => run[0] === order(p0, r0 - 1) && run[run.length - 1] === order(p1, r1 - 1));
+    const done = !diffRows.some((k) => inBlock(Math.floor(k / 100), k % 100));
+    if (!exact && !done) fail(`listed block p${p0} r${r0} → p${p1} r${r1} is not exactly one run of differing lines`);
+    if (done) console.log(`  block p${p0} r${r0} → p${p1} r${r1}: already as quran.com`);
+  }
+  console.log(`  lines rebuilt: ${applied}`);
+
+  // ── 6. Para start pages, from where each para's first word is ──
+  const juzPages = PARA_STARTS.map((key, j) => {
+    const w = qc.find((x) => x.key === key);
+    if (!w) fail(`para ${j + 1}: ${key} not found`);
+    const firstLine = Math.min(...qc.filter((x) => x.page === w.page).map((x) => x.line));
+    if (w.line !== firstLine) console.log(`  note: para ${j + 1} (${key}) starts on p${w.page} line ${w.line}, after a heading`);
+    return w.page;
+  });
+  juzPages.forEach((p, j) => {
+    if (layout.juzPages[j] !== p) console.log(`  para ${j + 1}: page ${layout.juzPages[j]} → ${p}`);
+  });
+  layout.juzPages = juzPages;
+
+  // ── 7. A stop sign the source glues to the first word of a line (ۙفَدَمۡدَمَ, 91:14) ends the
+  //       line before, as printed: the renderer would otherwise draw it at the line's start.
+  let prev: Row | null = null;
+  for (let p = 1; p <= N; p++) {
+    for (const r of layout.pages[String(p)]) {
+      if (r.t !== 'a') { prev = null; continue; }
+      const m = (r.w || '').match(/^([\u0615\u06D6-\u06DB\u06E9\uE01A-\uE022]+)(?=[\u0621-\u06D3])/);
+      if (m && prev) {
+        prev.w = `${prev.w} ${m[1]}`;
+        r.w = (r.w || '').slice(m[1].length);
+        console.log(`  sign moved to the end of the line before: p${p} «${m[1]}» (${r.w.split(' ')[0]})`);
+      }
+      prev = r;
+    }
+  }
+
+  // ── 8. Checks ──
+  const after: string[] = [];
+  let startsBad = 0;
+  for (let p = 1; p <= N; p++) {
+    const rows = layout.pages[String(p)];
+    if (p > 2 && p < N && rows.length !== layout.linesPerPage) fail(`p${p} has ${rows.length} rows`);
+    rows.forEach((r, i) => {
+      if (r.t !== 'a') return;
+      const parts = (r.w || '').split(' ').filter(Boolean);
+      after.push(...parts);
+      if (SIGN_START.test(parts[0])) {
+        startsBad++;
+        console.log(`  line starts with a stop sign: p${p} r${i + 1} «${parts.slice(0, 2).join(' ')}»`);
+      } else if (/^[\u0660-\u0669]+$/.test(parts[0])) {
+        // An ayah number can open a line only where the edition prints it so.
+        const same = (newText.get(order(p, i)) || []).join(' ') === (r.w || '').trim();
+        if (!same) startsBad++;
+        console.log(`  line starts with an ayah number${same ? ', as quran.com prints it' : ''}: p${p} r${i + 1} «${parts.slice(0, 2).join(' ')}»`);
+      }
+    });
+  }
+  const joined = (a: string[]) => a.join('').replace(/ /g, '');
+  if (joined(after) !== joined(toks.map((t) => t.text))) fail('the text changed');
+  if (startsBad) fail(`${startsBad} line(s) start with an ayah number or sign`);
+  console.log('  checks passed: the same text in the same order, every page full, no line starts with a sign');
+
+  if (WRITE) {
+    fs.writeFileSync(file, JSON.stringify(layout));
+    console.log(`  wrote ${path.relative(ROOT, file)}`);
+  }
+}
+
+(async () => {
+  for (const ed of EDITIONS) await fix(ed);
+  if (!WRITE) console.log('\n(dry run: pass --write to save)');
+})();
