@@ -10,7 +10,7 @@ import { join } from 'path';
 
 import list from '../assets/content/daily-ayahs.json';
 import indopak from './fixtures/quran-indopak.json';
-import { indoPakForAlQalam } from '../lib/quranText';
+import { indoPakWord } from '../lib/indoPak';
 import { fontCodePoints } from './helpers/fontCmap';
 
 const root = join(__dirname, '..');
@@ -72,11 +72,11 @@ describe('typed copies of 13:28 and 65:3', () => {
     // From the start of a sentence to the last word before its stop sign (ؕ, U+0615). The sign
     // itself stays out: Android draws nothing for it in AlQalamQuran (after a space, a no-break
     // space or on the letter, padded or not; checked on the emulator).
-    // Jazm is drawn as U+0652, the Pakistani curl in AlQalamQuran (indoPakForAlQalam); the
+    // Jazm is drawn as U+0652, the Pakistani curl in AlQalamQuran (lib/indoPak.ts); the
     // fetched text writes it U+06E1 and has no U+0652 of its own, so mapping back is exact.
     const verse = mushaf[c.key];
     expect(verse).not.toContain('\u0652');
-    expect(indoPakForAlQalam(c.arabic)).toBe(c.arabic);
+    expect(indoPakWord(c.arabic)).toBe(c.arabic);
     const sentence = c.arabic.replace(/\u0652/g, '\u06E1');
     expect(verse.startsWith(sentence) || verse.includes(`\u0615 ${sentence}`)).toBe(true);
     expect(verse).toContain(`${sentence} \u0615`);
@@ -84,10 +84,11 @@ describe('typed copies of 13:28 and 65:3', () => {
     for (const ch of c.arabic) expect([ch, arabicFont.has(ch.codePointAt(0)!)]).toEqual([ch, true]);
   });
 
-  it('the Mushaf pages draw jazm the Pakistani way too', () => {
+  it('the Mushaf pages draw jazm the Pakistani way too: their text goes through lib/indoPak.ts', () => {
     const src = read('app/quran/mushaf.tsx');
-    expect(src).toMatch(/indoPakForAlQalam\(tok\)/);
-    expect(src).toMatch(/const BISMILLAH = indoPakForAlQalam\(/);
+    expect(src).toMatch(/pageTokens\(layout, pageNumber\)/);
+    expect(src).toMatch(/bismillahTokens\(\)/);
+    expect(read('lib/mushafService.ts')).toMatch(/tokenizeIndoPak\(/);
   });
 
   it.each(copies.map((c) => [`${c.where} ${c.key}`, c] as const))('%s: translation is the matching sentence', (_, c) => {
