@@ -35,7 +35,7 @@ function day(d: number) {
 }
 const NOW = ast(4, 14, 25); // Monday: next is Asr, "in 1 h 20 m"
 
-const FONTS = ['UthmanicHafs', 'JameelNooriNastaleeq']
+const FONTS = ['AlQalamQuran', 'JameelNooriNastaleeq']
   .map((f) => `@font-face{font-family:'${f}';src:url('file://${ROOT}/assets/fonts/${f}.ttf')}`)
   .join('');
 

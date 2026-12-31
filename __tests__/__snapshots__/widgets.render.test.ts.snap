@@ -90,7 +90,7 @@ exports[`Daily Ayah widget long verse (Ayat al-Kursi), English: trimmed with …
               "props": {
                 "allowFontScaling": false,
                 "color": "#FFFFFF",
-                "fontFamily": "UthmanicHafs",
+                "fontFamily": "AlQalamQuran",
                 "fontSize": 19,
                 "lineHeight": 34,
                 "maxLines": 1,
@@ -265,7 +265,7 @@ exports[`Daily Ayah widget long verse, Urdu 1`] = `
               "props": {
                 "allowFontScaling": false,
                 "color": "#FFFFFF",
-                "fontFamily": "UthmanicHafs",
+                "fontFamily": "AlQalamQuran",
                 "fontSize": 21,
                 "lineHeight": 38,
                 "maxLines": 2,
@@ -447,7 +447,7 @@ exports[`Daily Ayah widget short verse (94:5), English: mark and reference, the 
               "props": {
                 "allowFontScaling": false,
                 "color": "#FFFFFF",
-                "fontFamily": "UthmanicHafs",
+                "fontFamily": "AlQalamQuran",
                 "fontSize": 25,
                 "lineHeight": 44,
                 "maxLines": 2,
@@ -627,7 +627,7 @@ exports[`Daily Ayah widget short verse, Urdu: Junagarhi in Nastaliq, the mark an
               "props": {
                 "allowFontScaling": false,
                 "color": "#FFFFFF",
-                "fontFamily": "UthmanicHafs",
+                "fontFamily": "AlQalamQuran",
                 "fontSize": 25,
                 "lineHeight": 44,
                 "maxLines": 2,
@@ -865,7 +865,7 @@ exports[`Prayer widget medium (4×2), English: header with place and countdown, 
                   "props": {
                     "allowFontScaling": false,
                     "color": "#D4AF37",
-                    "fontFamily": "UthmanicHafs",
+                    "fontFamily": "AlQalamQuran",
                     "fontSize": 17,
                     "maxLines": 1,
                     "text": "العصر",
@@ -2379,7 +2379,7 @@ exports[`Prayer widget small (2×2), English: label and ring, the name in Englis
               "props": {
                 "allowFontScaling": false,
                 "color": "#D4AF37",
-                "fontFamily": "UthmanicHafs",
+                "fontFamily": "AlQalamQuran",
                 "fontSize": 17,
                 "maxLines": 1,
                 "text": "العصر",
@@ -3511,7 +3511,7 @@ exports[`every widget dark uses the dark tokens 1`] = `
               "props": {
                 "allowFontScaling": false,
                 "color": "#EFD7B3",
-                "fontFamily": "UthmanicHafs",
+                "fontFamily": "AlQalamQuran",
                 "fontSize": 17,
                 "maxLines": 1,
                 "text": "العصر",

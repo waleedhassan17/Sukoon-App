@@ -1,6 +1,6 @@
 /**
- * "Sukoon · Daily Ayah": today's verse in Arabic (Uthmani script, the
- * UthmanicHafs font), the app's hairline · diamond · hairline ornament, its
+ * "Sukoon · Daily Ayah": today's verse in Arabic (Uthmani text in AlQalamQuran,
+ * the app's own Arabic font), the app's hairline · diamond · hairline ornament, its
  * translation in the app language (Saheeh International, or Junagarhi in
  * Nastaliq) and, above, the Sukoon mark and the surah:ayah reference. The same
  * verse as the Home card; it turns over at local midnight and needs no

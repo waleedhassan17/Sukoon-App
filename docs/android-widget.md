@@ -8,7 +8,7 @@ Two widgets in the Android widget picker, each with its own preview:
   - With no location set it says "Open Sukoon to set your location".
   - A tap opens Prayer Times.
 - **Sukoon · Daily Ayah** (4×2, resizable). It shows the same verse as the Home card:
-  - Arabic in the Uthmani script with the UthmanicHafs font.
+  - Arabic in AlQalamQuran, the font the rest of the app uses for the Quran (Uthmani text from quran.com, as in the reader).
   - The translation in the app language: Saheeh International, or Junagarhi in Nastaliq, right to left.
   - The surah:ayah reference and a small Sukoon mark.
   - It turns over at local midnight and needs no location or network.
@@ -29,7 +29,7 @@ Android only; iOS and web are untouched. Everything works offline, and nothing i
 | `lib/widgetBridge.ts` | The one snapshot both widgets read (`sukoon_widget_v1`, `v: 2`). It holds `prayer` (a week of the prayer engine's own instants for the saved place, or null), `ayah` (today's verse), `locale` and `updatedAt`. "Next" is worked out when the widget is drawn, so a stored value never goes stale. No prayer time is calculated here. |
 | `lib/dailyAyah.ts` + `assets/content/daily-ayahs.json` | 100 bundled verses. `pickForDate` gives `list[dayNumber % 100]` by the device's local day. |
 | `lib/widgetView.ts` | What each widget says, as plain strings: EN/UR, RTL order, Jumu'ah on Fridays, the countdown, and the verse's line budget. |
-| `widgets/PrayerWidget.tsx`, `widgets/AyahWidget.tsx` | The layouts, light and dark, from theme tokens (`widgets/palette.ts`). `widgets/render.ts` draws one by name. Each is one rounded, clipped frame: the hero gradient, then the art, then the content. The Prayer widget picks the richest of its layout plans that fits the widget's height. Its lines are measured as Android sets them (system text about 1.34 × its size, UthmanicHafs 1.76 ×), and optional lines are dropped (the Arabic name, then the place) so nothing is cut off. Text is in dp: a widget is a fixed picture, so it does not follow the phone's font scale. |
+| `widgets/PrayerWidget.tsx`, `widgets/AyahWidget.tsx` | The layouts, light and dark, from theme tokens (`widgets/palette.ts`). `widgets/render.ts` draws one by name. Each is one rounded, clipped frame: the hero gradient, then the art, then the content. The Prayer widget picks the richest of its layout plans that fits the widget's height. Its lines are measured as Android sets them (system text about 1.34 × its size, AlQalamQuran 1.74 ×), and optional lines are dropped (the Arabic name, then the place) so nothing is cut off. Text is in dp: a widget is a fixed picture, so it does not follow the phone's font scale. |
 | `widgets/art.ts` | The SVG art, drawn by the library's `SvgWidget` (AndroidSVG). It covers the backdrop's glow and faint eight-fold rosette, the prayer glyphs, the progress ring and the hairline · diamond · hairline ornament. The ring fills from the last prayer to the next; the passed prayers' tiles are drawn quieter and the next one is solid gold. |
 | `widgets/widgetTaskHandler.ts` + `index.ts` | The library's headless task: rebuild the snapshot if it is stale, from another day or another language, then draw. It is registered only on builds that have the native module. |
 | `lib/glance.ts` | Rebuilds the snapshot, hands the native side its payload, and redraws the widgets. It runs after every `NotificationService.syncSchedule()` (app start, every foreground, a location or settings change, the background task) and whenever the app's language is set in code (`onLocaleChange`). |
@@ -77,7 +77,7 @@ This work adds native code, which has two consequences.
    - the `RNWidgetCollectionService` service and the two `.widget.*` receivers in the manifest;
    - `app/src/main/java/com/sukoon/app/widget/{Prayer,DailyAyah}.java`;
    - `res/xml/widgetprovider_{prayer,dailyayah}.xml` and `res/drawable/{prayer,dailyayah}_preview.png`;
-   - `app/src/main/assets/fonts/{UthmanicHafs,JameelNooriNastaleeq}.ttf`;
+   - `app/src/main/assets/fonts/{AlQalamQuran,JameelNooriNastaleeq}.ttf` (and no `UthmanicHafs.ttf`, which the widgets no longer use);
    - the two widget description strings and `expo_runtime_version` 1.2.0 in `strings.xml`.
 
 Remove any `NextPrayer`/`PrayerTimes` widget files left from earlier builds of this branch.
@@ -102,7 +102,7 @@ Picker previews: `python3 tools/widget-previews.py` redraws `widgets/previews/*.
 - At a prayer time it moves to the next prayer. After Isha it says "Tomorrow" with Fajr, and after midnight it goes back to "Next prayer".
 
 **Daily Ayah**
-- The Arabic is shaped correctly in UthmanicHafs: harakat placed and letters joined. If it is not, bundle Noto Naskh Arabic as the fallback.
+- The Arabic is shaped correctly in AlQalamQuran, exactly as on the Home card: harakat placed and letters joined.
 - English shows the Saheeh translation.
 - Switch the phone's language to Urdu: the widget redraws with the Junagarhi translation in Nastaliq, right to left, and the reference and mark swap sides. The Prayer widget switches too.
 - A long verse (Ayat al-Kursi) ends in "…". The tall size shows more lines.

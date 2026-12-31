@@ -116,8 +116,11 @@ export function widgetView(d: WidgetData | null, now: number): WidgetView {
 
 // ── Daily Ayah ──────────────────────────────────────────────────────────
 
-/** Font names the widget library looks up in android assets/fonts (app.json plugin `fonts`). */
-export const AYAH_ARABIC_FONT = 'UthmanicHafs';
+/**
+ * Font names the widget library looks up in android assets/fonts (app.json plugin `fonts`).
+ * AlQalamQuran is the Arabic the whole app uses (the reader, the Home card, shares).
+ */
+export const AYAH_ARABIC_FONT = 'AlQalamQuran';
 export const AYAH_URDU_FONT = 'JameelNooriNastaleeq';
 
 /** Shorter than this (dp), the Daily Ayah drops its ornament and tightens its type. */

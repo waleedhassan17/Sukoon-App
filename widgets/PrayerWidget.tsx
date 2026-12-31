@@ -214,12 +214,12 @@ function Empty({ c, v, size }: { c: Palette; v: Extract<WidgetView, { state: 'em
 
 /**
  * How tall Android sets a line of text, per dp of font size, with the font's
- * padding: the system font (Roboto, about 1.33) and UthmanicHafs (1.76, its
- * hhea ascent + descent). The layouts below add these up to pick the richest
- * plan that fits, so nothing is ever cut off.
+ * padding: the system font (Roboto, about 1.33) and AlQalamQuran (1.74, its
+ * hhea ascent + descent; no padding beyond them). The layouts below add these
+ * up to pick the richest plan that fits, so nothing is ever cut off.
  */
 const TEXT = 1.34;
-const NASKH = 1.76;
+const ARABIC = 1.74;
 /** The countdown pill: 4 dp above and below its text. */
 const pillHeight = (size: number) => size * TEXT + 8;
 
@@ -251,7 +251,7 @@ export function smallPlan(size: Size, hasArabic: boolean): SmallPlan & { ringSho
     2 * p.pad[0] +
     (ringShown ? Math.max(p.ring, 10.5 * TEXT) : 9.5 * TEXT) +
     p.name * TEXT +
-    (p.arabic && hasArabic ? p.arabic * NASKH : 0) +
+    (p.arabic && hasArabic ? p.arabic * ARABIC : 0) +
     p.gap / 2 +
     p.clock * TEXT +
     p.gap +
@@ -331,7 +331,7 @@ export function mediumPlan(size: Size, hasArabic: boolean): MediumPlan {
   const need = (p: MediumPlan) =>
     2 * p.pad[0] +
     (p.header ? pillHeight(12) + 8 : 0) +
-    Math.max(p.ring, p.name * TEXT + (p.arabic && hasArabic ? p.arabic * NASKH : 0), p.clock * TEXT + (p.under ? 11 * TEXT : 0)) +
+    Math.max(p.ring, p.name * TEXT + (p.arabic && hasArabic ? p.arabic * ARABIC : 0), p.clock * TEXT + (p.under ? 11 * TEXT : 0)) +
     6 +
     2 * p.tilePad + (p.icons ? GLYPH + 5 : 0) + p.tileName * TEXT + 1 + p.tileTime * TEXT;
   const plan = MEDIUM_PLANS.find((p) => need(p) <= size.height) ?? MEDIUM_PLANS[MEDIUM_PLANS.length - 1];

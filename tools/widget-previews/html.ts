@@ -61,7 +61,7 @@ function box(p: Record<string, any>, parent: 'row' | 'column' | null, S: number)
  */
 const METRICS: Record<string, { box: number; top: number; bottom: number }> = {
   system: { box: 1.33, top: 0.13, bottom: 0.03 },
-  UthmanicHafs: { box: 1.76, top: 0, bottom: 0.01 },
+  AlQalamQuran: { box: 1.74, top: 0, bottom: 0 },
   JameelNooriNastaleeq: { box: 2.04, top: 0.36, bottom: 0.27 },
 };
 

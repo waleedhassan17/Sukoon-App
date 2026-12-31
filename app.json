@@ -111,7 +111,7 @@
               "updatePeriodMillis": 10800000
             }
           ],
-          "fonts": ["./assets/fonts/UthmanicHafs.ttf", "./assets/fonts/JameelNooriNastaleeq.ttf"]
+          "fonts": ["./assets/fonts/AlQalamQuran.ttf", "./assets/fonts/JameelNooriNastaleeq.ttf"]
         }
       ],
       "./plugins/withAndroidManifestFix"
