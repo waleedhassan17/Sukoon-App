@@ -16,6 +16,8 @@
  * which on a slow or blocked network looked like an app stuck on "loading".
  */
 
+import { ayahQuote, mushafQuote } from './mushafService';
+
 // ══════════════════════════════════════════════
 // TYPES
 // ══════════════════════════════════════════════
@@ -186,6 +188,18 @@ export function parseAyah(raw: unknown): { start: number; label?: string } {
   return isRange ? { start, label: str.replace(/\s+/g, '') } : { start };
 }
 
+/**
+ * A recommended verse's Arabic as the Mushaf writes it: the words the API sent (any spelling),
+ * found in the bundled Indo-Pak text of that ayah or ayah range, signs and all; the whole ayah
+ * when it sent none. Words the Mushaf does not have there stay as sent (QuranText draws them).
+ */
+export function verseArabic(surah: number, start: number, label: string | undefined, sent: string): string {
+  const end = label ? Number(label.split(/[-–—]/)[1]) : start;
+  if (!Number.isInteger(surah) || surah < 1 || surah > 114 || !(end >= start)) return sent;
+  if (!sent.trim()) return (end === start && ayahQuote(surah, start)) || '';
+  return mushafQuote(surah, sent, start, end) ?? sent.replace(/[۟۠]/g, '');
+}
+
 /** Validate + normalise the API payload. Returns null if it is unusable. */
 export function parseApiResponse(data: any): Omit<AnalysisResult, 'source' | 'fallbackReason'> | null {
   if (!data || !Array.isArray(data.predicted_emotions) || data.predicted_emotions.length === 0) return null;
@@ -203,11 +217,12 @@ export function parseApiResponse(data: any): Omit<AnalysisResult, 'source' | 'fa
     .filter((v: any) => v && Number.isFinite(Number(v.surah_number)))
     .map((v: APIVerse) => {
       const { start, label } = parseAyah(v.ayah);
+      const surah = Number(v.surah_number);
       return {
-        surah: Number(v.surah_number),
+        surah,
         ayah: start,
         ayahLabel: label,
-        arabic: String(v.arabic || '').replace(/[۟۠]/g, ''),
+        arabic: verseArabic(surah, start, label, String(v.arabic || '')),
         english: String(v.english || ''),
         urdu: v.urdu || '',
         surahName: String(v.surah_name || ''),
@@ -255,50 +270,50 @@ export const FALLBACK_KEYWORDS: Record<string, string[]> = {
 
 const FALLBACK_VERSES: Record<string, { surah: number; ayah: number; surahName: string; arabic: string; english: string; urdu: string }[]> = {
   sadness: [
-    { surah: 93, ayah: 3, surahName: 'Ad-Duha', arabic: 'مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ', english: 'Your Lord has not forsaken you, nor is He displeased.', urdu: 'تمہارے رب نے نہ تمہیں چھوڑا اور نہ ناراض ہوا۔' },
-    { surah: 94, ayah: 5, surahName: 'Ash-Sharh', arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', english: 'Indeed, with hardship comes ease.', urdu: 'بے شک مشکل کے ساتھ آسانی ہے۔' },
+    { surah: 93, ayah: 3, surahName: 'Ad-Duha', arabic: 'مَا وَدَّعَكَ رَبُّكَ وَمَا قَلٰى ؕ', english: 'Your Lord has not forsaken you, nor is He displeased.', urdu: 'تمہارے رب نے نہ تمہیں چھوڑا اور نہ ناراض ہوا۔' },
+    { surah: 94, ayah: 5, surahName: 'Ash-Sharh', arabic: 'فَاِنَّ مَعَ الْعُسْرِ يُسْرًا ۙ', english: 'Indeed, with hardship comes ease.', urdu: 'بے شک مشکل کے ساتھ آسانی ہے۔' },
   ],
   anxiety: [
-    { surah: 13, ayah: 28, surahName: 'Ar-Ra\'d', arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ', english: 'Unquestionably, by the remembrance of Allāh hearts are assured.', urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.' },
+    { surah: 13, ayah: 28, surahName: 'Ar-Ra\'d', arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ ؕ', english: 'Unquestionably, by the remembrance of Allāh hearts are assured.', urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.' },
   ],
   peace: [
-    { surah: 89, ayah: 27, surahName: 'Al-Fajr', arabic: 'يَا أَيَّتُهَا النَّفْسُ الْمُطْمَئِنَّةُ', english: 'O soul at peace!', urdu: 'اے مطمئن نفس!' },
+    { surah: 89, ayah: 27, surahName: 'Al-Fajr', arabic: 'يٰۤاَيَّتُهَا النَّفْسُ الْمُطْمَٮِٕنَّةُ ۖ', english: 'O soul at peace!', urdu: 'اے مطمئن نفس!' },
   ],
   guidance: [
-    { surah: 1, ayah: 6, surahName: 'Al-Fatiha', arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', english: 'Guide us to the straight path.', urdu: 'ہمیں سیدھے راستے کی ہدایت دے۔' },
+    { surah: 1, ayah: 6, surahName: 'Al-Fatiha', arabic: 'اِهْدِنَا الصِّرَاطَ الْمُسْتَقِيْمَ ۙ', english: 'Guide us to the straight path.', urdu: 'ہمیں سیدھے راستے کی ہدایت دے۔' },
   ],
   hope: [
-    { surah: 94, ayah: 6, surahName: 'Ash-Sharh', arabic: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا', english: 'Indeed, with hardship comes ease.', urdu: 'بے شک مشکل کے ساتھ آسانی ہے۔' },
+    { surah: 94, ayah: 6, surahName: 'Ash-Sharh', arabic: 'اِنَّ مَعَ الْعُسْرِ يُسْرًا ؕ', english: 'Indeed, with hardship comes ease.', urdu: 'بے شک مشکل کے ساتھ آسانی ہے۔' },
   ],
   gratitude: [
-    { surah: 14, ayah: 7, surahName: 'Ibrahim', arabic: 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ', english: 'If you are grateful, I will give you more.', urdu: 'اگر تم شکر کرو گے تو میں تمہیں اور زیادہ دوں گا۔' },
+    { surah: 14, ayah: 7, surahName: 'Ibrahim', arabic: 'لَٮِٕنْ شَكَرْتُمْ لَاَزِيْدَنَّـكُمْ', english: 'If you are grateful, I will give you more.', urdu: 'اگر تم شکر کرو گے تو میں تمہیں اور زیادہ دوں گا۔' },
   ],
   forgiveness: [
-    { surah: 39, ayah: 53, surahName: 'Az-Zumar', arabic: 'لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ', english: 'Do not despair of the mercy of Allah.', urdu: 'اللہ کی رحمت سے ناامید نہ ہو۔' },
+    { surah: 39, ayah: 53, surahName: 'Az-Zumar', arabic: 'لَا تَقْنَطُوْا مِنْ رَّحْمَةِ اللّٰهِ ؕ', english: 'Do not despair of the mercy of Allah.', urdu: 'اللہ کی رحمت سے ناامید نہ ہو۔' },
   ],
   love: [
-    { surah: 30, ayah: 21, surahName: 'Ar-Rum', arabic: 'وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً', english: 'And He placed between you affection and mercy.', urdu: 'اور تمہارے درمیان محبت اور رحمت رکھ دی۔' },
+    { surah: 30, ayah: 21, surahName: 'Ar-Rum', arabic: 'وَجَعَلَ بَيْنَكُمْ مَّوَدَّةً وَّرَحْمَةً ؕ', english: 'And He placed between you affection and mercy.', urdu: 'اور تمہارے درمیان محبت اور رحمت رکھ دی۔' },
   ],
   fear: [
-    { surah: 3, ayah: 173, surahName: 'Al-Imran', arabic: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ', english: 'Sufficient for us is Allah, and He is the best disposer of affairs.', urdu: 'ہمارے لیے اللہ کافی ہے اور وہ بہترین کارساز ہے۔' },
+    { surah: 3, ayah: 173, surahName: 'Al-Imran', arabic: 'حَسْبُنَا اللّٰهُ وَنِعْمَ الْوَكِيْلُ', english: 'Sufficient for us is Allah, and He is the best disposer of affairs.', urdu: 'ہمارے لیے اللہ کافی ہے اور وہ بہترین کارساز ہے۔' },
   ],
   patience: [
-    { surah: 2, ayah: 153, surahName: 'Al-Baqarah', arabic: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ', english: 'Indeed, Allah is with the patient.', urdu: 'بے شک اللہ صبر کرنے والوں کے ساتھ ہے۔' },
+    { surah: 2, ayah: 153, surahName: 'Al-Baqarah', arabic: 'اِنَّ اللّٰهَ مَعَ الصّٰبِرِيْنَ', english: 'Indeed, Allah is with the patient.', urdu: 'بے شک اللہ صبر کرنے والوں کے ساتھ ہے۔' },
   ],
   anger: [
-    { surah: 3, ayah: 134, surahName: 'Al-Imran', arabic: 'وَالْكَاظِمِينَ الْغَيْظَ وَالْعَافِينَ عَنِ النَّاسِ', english: 'Those who restrain anger and pardon people.', urdu: 'غصہ پینے والے اور لوگوں سے درگزر کرنے والے۔' },
+    { surah: 3, ayah: 134, surahName: 'Al-Imran', arabic: 'وَالْكٰظِمِيْنَ الْغَيْظَ وَالْعَافِيْنَ عَنِ النَّاسِ ؕ', english: 'Those who restrain anger and pardon people.', urdu: 'غصہ پینے والے اور لوگوں سے درگزر کرنے والے۔' },
   ],
   joy: [
-    { surah: 10, ayah: 58, surahName: 'Yunus', arabic: 'بِفَضْلِ اللَّهِ وَبِرَحْمَتِهِ فَبِذَٰلِكَ فَلْيَفْرَحُوا', english: 'In the bounty of Allah and in His mercy — in that let them rejoice.', urdu: 'اللہ کے فضل اور اس کی رحمت پر خوش ہو جائیں۔' },
+    { surah: 10, ayah: 58, surahName: 'Yunus', arabic: 'بِفَضْلِ اللّٰهِ وَبِرَحْمَتِهٖ فَبِذٰلِكَ فَلْيَـفْرَحُوْا ؕ', english: 'In the bounty of Allah and in His mercy — in that let them rejoice.', urdu: 'اللہ کے فضل اور اس کی رحمت پر خوش ہو جائیں۔' },
   ],
   trust: [
-    { surah: 65, ayah: 3, surahName: 'At-Talaq', arabic: 'وَمَنْ يَّتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهٗ', english: 'And whoever relies upon Allāh - then He is sufficient for him.', urdu: 'اور جو شخص اللہ پر توکل کرے گا اللہ اسے کافی ہوگا۔' },
+    { surah: 65, ayah: 3, surahName: 'At-Talaq', arabic: 'وَمَنْ يَّتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهٗ ؕ', english: 'And whoever relies upon Allāh - then He is sufficient for him.', urdu: 'اور جو شخص اللہ پر توکل کرے گا اللہ اسے کافی ہوگا۔' },
   ],
   strength: [
-    { surah: 8, ayah: 46, surahName: 'Al-Anfal', arabic: 'وَاصْبِرُوا ۚ إِنَّ اللَّهَ مَعَ الصَّابِرِينَ', english: 'And be patient. Indeed, Allah is with the patient.', urdu: 'اور صبر کرو بے شک اللہ صبر والوں کے ساتھ ہے۔' },
+    { surah: 8, ayah: 46, surahName: 'Al-Anfal', arabic: 'وَاصْبِرُوْا ؕ اِنَّ اللّٰهَ مَعَ الصّٰبِرِيْنَ ۚ', english: 'And be patient. Indeed, Allah is with the patient.', urdu: 'اور صبر کرو بے شک اللہ صبر والوں کے ساتھ ہے۔' },
   ],
   loneliness: [
-    { surah: 2, ayah: 186, surahName: 'Al-Baqarah', arabic: 'فَإِنِّي قَرِيبٌ', english: 'Indeed I am near.', urdu: 'میں قریب ہوں۔' },
+    { surah: 2, ayah: 186, surahName: 'Al-Baqarah', arabic: 'فَاِنِّىْ قَرِيْبٌ ؕ', english: 'Indeed I am near.', urdu: 'میں قریب ہوں۔' },
   ],
 };
 

@@ -17,7 +17,8 @@
  * were checked against quran.com's data for the same editions by tools/fix-mushaf-lines.ts.
  */
 
-import { tokenizeIndoPak, type QuranToken, type SplitWords } from '@/lib/indoPak';
+// Relative paths, so build tools (sucrase-node, without the app's @/ alias) can load it too.
+import { tokenizeIndoPak, type QuranToken, type SplitWords } from './indoPak';
 
 export interface MushafRow {
   t: 's' | 'b' | 'a';
@@ -39,10 +40,10 @@ let cache16: MushafLayout | null = null;
 
 export function getLayout(lines: number): MushafLayout {
   if (lines === 16) {
-    if (!cache16) cache16 = require('@/assets/mushaf/layout-16.json') as MushafLayout;
+    if (!cache16) cache16 = require('../assets/mushaf/layout-16.json') as MushafLayout;
     return cache16;
   }
-  if (!cache15) cache15 = require('@/assets/mushaf/layout-15.json') as MushafLayout;
+  if (!cache15) cache15 = require('../assets/mushaf/layout-15.json') as MushafLayout;
   return cache15;
 }
 
@@ -95,7 +96,7 @@ let splitWords: SplitWords | null = null;
  */
 export function splitWordSet(): SplitWords {
   if (!splitWords) {
-    const data = require('@/assets/mushaf/indopak-split-words.json') as { splitWords: string[] };
+    const data = require('../assets/mushaf/indopak-split-words.json') as { splitWords: string[] };
     splitWords = new Set(data.splitWords);
   }
   return splitWords;
@@ -195,15 +196,21 @@ export function indoPakAyahTexts(surah: number): string[] {
 }
 
 /**
- * An ayah's letters without vowels, marks, alifs or hamza seats: what the Uthmani and Indo-Pak
- * spellings of the same ayah share (ٱلۡعَٰلَمِينَ and الۡعٰلَمِيۡنَ both give لعلمين).
+ * An ayah's letters without vowels, marks, alifs or hamza seats: what the Uthmani, plain and
+ * Indo-Pak spellings of the same words share (ٱلۡعَٰلَمِينَ and الۡعٰلَمِيۡنَ both give لعلمين). The
+ * Indo-Pak text writes some letters in their Urdu forms (ک ی ہ ے ھ, ڪ for ك in a few words);
+ * they count as the Arabic letter, as does ٮ, its ى inside a word.
  */
 export function ayahSkeleton(text: string): string {
   return text
-    .replace(/\u0649/g, '\u064A')
-    .replace(/\u0629/g, '\u0647')
-    .replace(/[^\u0628-\u063A\u0641-\u064A]/g, '')
-    .replace(/\u0627/g, '');
+    // ٮ is a hamza seat when a hamza is written on it (تَطۡمَٮِٕنُّ, like ئ), else a ى written
+    // without its tail inside a word (مَوۡلٰٮنَا for مَوْلَىٰنَا).
+    .replace(/\u066E(?=[\u064B-\u0653\u0656-\u065F\u0670]*[\u0654\u0655])/g, '')
+    .replace(/\u066E/g, '\u064A')
+    .replace(/[\u06A9\u06AA\u06AB]/g, '\u0643')
+    .replace(/[\u0649\u06CC\u06D0\u06D2\u06D3]/g, '\u064A')
+    .replace(/[\u0629\u06BE\u06C1\u06C2\u06C3\u06D5]/g, '\u0647')
+    .replace(/[^\u0628-\u063A\u0641-\u064A]/g, '');
 }
 
 /**
@@ -215,6 +222,66 @@ export function ayahNumberOfText(surah: number, text: string): number | null {
   if (!key) return null;
   const hits = surahAyahs(surah).filter((a) => ayahSkeleton(tokensText(a.tokens)) === key);
   return hits.length === 1 ? hits[0].n : null;
+}
+
+/** n in Arabic-Indic digits, as the Mushaf's text writes an ayah number (lib/indoPak reads it back). */
+function ayahNumberText(n: number): string {
+  return String(n).replace(/\d/g, (d) => String.fromCharCode(0x0660 + Number(d)));
+}
+
+/**
+ * Signs that mark the Mushaf's divisions, not the words: the rukūʿ ع (U+E022) closing a section
+ * and the hizb ۞ opening a quarter. A quote leaves them out, and keeps a stop sign written
+ * together with one (ؕ with ع, ten times).
+ */
+const MUSHAF_MARKS = new Set(['\uE022', '\u06DE']);
+
+/**
+ * The Mushaf's own text for a quote of `surah`, ayah `first` (to `last`, for ayahs in a row): a
+ * whole ayah or a run of its words, found by its letters (ayahSkeleton), so the quote may be
+ * typed in any spelling, Uthmani, plain or Indo-Pak. The text runs from the quote's first word
+ * to its last and keeps the signs between and the stop sign printed after it (the ؕ of
+ * فَهُوَ حَسۡبُهٗ ؕ), but not the rukūʿ and hizb marks; ayahs after the first are numbered
+ * between, as in the Mushaf. It is what QuranText draws. Null when the words are not in those ayahs, or are in them twice.
+ */
+export function mushafQuote(surah: number, quote: string, first: number, last = first): string | null {
+  const key = ayahSkeleton(quote);
+  const ayahs = surahAyahs(surah).filter((a) => a.n >= first && a.n <= last);
+  if (!key || last < first || ayahs.length !== last - first + 1) return null;
+  const toks: QuranToken[] = [];
+  ayahs.forEach((a, i) => {
+    if (i) toks.push({ kind: 'ayah', n: ayahs[i - 1].n, text: ayahNumberText(ayahs[i - 1].n) });
+    toks.push(...a.tokens);
+  });
+  const words = toks.flatMap((t, i) => (t.kind === 'word' ? [{ i, skel: ayahSkeleton(t.text) }] : []));
+  const hits: [number, number][] = [];
+  for (let s = 0; s < words.length; s++) {
+    if (!words[s].skel) continue; // a quote starts with a letter
+    let acc = '';
+    for (let e = s; e < words.length && key.startsWith(acc + words[e].skel); e++) {
+      acc += words[e].skel;
+      if (acc === key && words[e].skel) {
+        hits.push([words[s].i, words[e].i]);
+        break;
+      }
+    }
+  }
+  if (hits.length !== 1) return null;
+  const [from] = hits[0];
+  let [, to] = hits[0];
+  while (toks[to + 1]?.kind === 'sign') to++;
+  const quoted = toks.slice(from, to + 1).flatMap((t): QuranToken[] => {
+    if (t.kind !== 'sign') return [t];
+    const text = [...t.text].filter((ch) => !MUSHAF_MARKS.has(ch)).join('');
+    return text ? [{ kind: 'sign', text }] : [];
+  });
+  return tokensText(quoted);
+}
+
+/** An ayah as a quote (the Daily Ayah, a share): the whole of it, without the rukūʿ and hizb marks. */
+export function ayahQuote(surah: number, ayah: number): string | null {
+  const a = surahAyahs(surah).find((x) => x.n === ayah);
+  return a ? mushafQuote(surah, tokensText(a.tokens), ayah) : null;
 }
 
 let bismillah: QuranToken[] | null = null;

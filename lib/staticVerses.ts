@@ -31,7 +31,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 89,
         ayah: 27,
-        arabic: 'يَا أَيَّتُهَا النَّفْسُ الْمُطْمَئِنَّةُ',
+        arabic: 'يٰۤاَيَّتُهَا النَّفْسُ الْمُطْمَٮِٕنَّةُ ۖ',
         english: 'O soul at peace!',
         urdu: 'اے مطمئن نفس!',
         surahName: 'Al-Fajr',
@@ -42,7 +42,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 89,
         ayah: 28,
-        arabic: 'ارْجِعِي إِلَىٰ رَبِّكِ رَاضِيَةً مَّرْضِيَّةً',
+        arabic: 'ارْجِعِىْۤ اِلٰى رَبِّكِ رَاضِيَةً مَّرْضِيَّةً ۚ',
         english: 'Return to your Lord, well-pleased and pleasing [to Him].',
         urdu: 'اپنے رب کی طرف لوٹ آ، راضی ہوکر اور رضا پاکر۔',
         surahName: 'Al-Fajr',
@@ -53,7 +53,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 13,
         ayah: 28,
-        arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ',
+        arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ ؕ',
         english: 'Unquestionably, by the remembrance of Allāh hearts are assured.',
         urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.',
         surahName: "Ar-Ra'd",
@@ -64,7 +64,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 48,
         ayah: 4,
-        arabic: 'هُوَ الَّذِي أَنزَلَ السَّكِينَةَ فِي قُلُوبِ الْمُؤْمِنِينَ',
+        arabic: 'هُوَ الَّذِىْۤ اَنْزَلَ السَّكِيْنَةَ فِىْ قُلُوْبِ الْمُؤْمِنِيْنَ',
         english: 'It is He who sent down tranquility into the hearts of the believers.',
         urdu: 'وہی ہے جس نے مومنوں کے دلوں میں سکینت نازل فرمائی۔',
         surahName: 'Al-Fath',
@@ -75,7 +75,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 10,
         ayah: 62,
-        arabic: 'أَلَا إِنَّ أَوْلِيَاءَ اللَّهِ لَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ',
+        arabic: 'اَلَاۤ اِنَّ اَوْلِيَآءَ اللّٰهِ لَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُوْنَ ۖ ۚ',
         english: 'Unquestionably, for the allies of Allah there will be no fear, nor will they grieve.',
         urdu: 'سن لو! اللہ کے دوستوں پر نہ کوئی خوف ہے اور نہ وہ غمگین ہوں گے۔',
         surahName: 'Yunus',
@@ -97,7 +97,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 14,
         ayah: 7,
-        arabic: 'لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ',
+        arabic: 'لَٮِٕنْ شَكَرْتُمْ لَاَزِيْدَنَّـكُمْ',
         english: 'If you are grateful, I will surely increase you [in favor].',
         urdu: 'اگر تم شکر کرو گے تو میں تمہیں اور زیادہ دوں گا۔',
         surahName: 'Ibrahim',
@@ -108,7 +108,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 55,
         ayah: 13,
-        arabic: 'فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ',
+        arabic: 'فَبِاَىِّ اٰلَاۤءِ رَبِّكُمَا تُكَذِّبٰنِ',
         english: 'So which of the favors of your Lord would you deny?',
         urdu: 'پس تم اپنے رب کی کون کون سی نعمت کو جھٹلاؤ گے؟',
         surahName: 'Ar-Rahman',
@@ -119,7 +119,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 16,
         ayah: 18,
-        arabic: 'وَإِن تَعُدُّوا نِعْمَةَ اللَّهِ لَا تُحْصُوهَا',
+        arabic: 'وَاِنْ تَعُدُّوْا نِعْمَةَ اللّٰهِ لَا تُحْصُوْهَا ؕ',
         english: 'And if you should count the favors of Allah, you could not enumerate them.',
         urdu: 'اور اگر تم اللہ کی نعمتیں گنو تو شمار نہ کر سکو گے۔',
         surahName: 'An-Nahl',
@@ -130,7 +130,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 2,
         ayah: 152,
-        arabic: 'فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ',
+        arabic: 'فَاذْكُرُوْنِىْٓ اَذْكُرْكُمْ وَاشْکُرُوْا لِىْ وَلَا تَكْفُرُوْنِ',
         english: 'So remember Me; I will remember you. And be grateful to Me and do not deny Me.',
         urdu: 'سو تم مجھے یاد کرو میں تمہیں یاد کروں گا اور میرا شکر کرو اور ناشکری نہ کرو۔',
         surahName: 'Al-Baqarah',
@@ -141,7 +141,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 31,
         ayah: 12,
-        arabic: 'وَمَن يَشْكُرْ فَإِنَّمَا يَشْكُرُ لِنَفْسِهِ',
+        arabic: 'وَمَنْ يَّشْكُرْ فَاِنَّمَا يَشْكُرُ لِنَفْسِهٖ ۚ',
         english: 'And whoever is grateful — he is grateful for [the benefit of] himself.',
         urdu: 'اور جو شکر کرے تو اپنے ہی فائدے کے لیے شکر کرتا ہے۔',
         surahName: 'Luqman',
@@ -163,7 +163,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 13,
         ayah: 28,
-        arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ',
+        arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ ؕ',
         english: 'Unquestionably, by the remembrance of Allāh hearts are assured.',
         urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.',
         surahName: "Ar-Ra'd",
@@ -174,7 +174,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 94,
         ayah: 5,
-        arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
+        arabic: 'فَاِنَّ مَعَ الْعُسْرِ يُسْرًا ۙ',
         english: 'Indeed, with hardship comes ease.',
         urdu: 'بے شک مشکل کے ساتھ آسانی ہے۔',
         surahName: 'Ash-Sharh',
@@ -185,7 +185,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 94,
         ayah: 6,
-        arabic: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا',
+        arabic: 'اِنَّ مَعَ الْعُسْرِ يُسْرًا ؕ',
         english: 'Indeed, with hardship comes ease.',
         urdu: 'بے شک مشکل کے ساتھ آسانی ہے۔',
         surahName: 'Ash-Sharh',
@@ -196,7 +196,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 3,
         ayah: 173,
-        arabic: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',
+        arabic: 'حَسْبُنَا اللّٰهُ وَنِعْمَ الْوَكِيْلُ',
         english: 'Sufficient for us is Allah, and He is the best disposer of affairs.',
         urdu: 'ہمارے لیے اللہ کافی ہے اور وہ بہترین کارساز ہے۔',
         surahName: 'Al-Imran',
@@ -207,7 +207,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 65,
         ayah: 3,
-        arabic: 'وَمَنْ يَّتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهٗ',
+        arabic: 'وَمَنْ يَّتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهٗ ؕ',
         english: 'And whoever relies upon Allāh - then He is sufficient for him.',
         urdu: 'اور جو شخص اللہ پر توکل کرے گا اللہ اسے کافی ہوگا۔',
         surahName: 'At-Talaq',
@@ -229,7 +229,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 93,
         ayah: 3,
-        arabic: 'مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ',
+        arabic: 'مَا وَدَّعَكَ رَبُّكَ وَمَا قَلٰى ؕ',
         english: 'Your Lord has not forsaken you, nor is He displeased.',
         urdu: 'تمہارے رب نے نہ تمہیں چھوڑا اور نہ ناراض ہوا۔',
         surahName: 'Ad-Duha',
@@ -240,7 +240,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 93,
         ayah: 4,
-        arabic: 'وَلَلْآخِرَةُ خَيْرٌ لَّكَ مِنَ الْأُولَىٰ',
+        arabic: 'وَلَـلْاٰخِرَةُ خَيْرٌ لَّكَ مِنَ الْاُوْلٰى ؕ',
         english: 'And the Hereafter is better for you than the first [life].',
         urdu: 'اور بے شک آخرت تمہارے لیے دنیا سے بہتر ہے۔',
         surahName: 'Ad-Duha',
@@ -251,7 +251,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 93,
         ayah: 5,
-        arabic: 'وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ',
+        arabic: 'وَلَسَوْفَ يُعْطِيْكَ رَبُّكَ فَتَرْضٰى ؕ',
         english: 'And your Lord is going to give you, and you will be satisfied.',
         urdu: 'اور عنقریب تمہارا رب تمہیں اتنا دے گا کہ تم راضی ہو جاؤ گے۔',
         surahName: 'Ad-Duha',
@@ -262,7 +262,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 2,
         ayah: 286,
-        arabic: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا',
+        arabic: 'لَا يُكَلِّفُ اللّٰهُ نَفْسًا اِلَّا وُسْعَهَا ؕ',
         english: 'Allah does not burden a soul beyond that it can bear.',
         urdu: 'اللہ کسی جان کو اس کی طاقت سے زیادہ تکلیف نہیں دیتا۔',
         surahName: 'Al-Baqarah',
@@ -273,7 +273,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 12,
         ayah: 87,
-        arabic: 'وَلَا تَيْأَسُوا مِن رَّوْحِ اللَّهِ ۖ إِنَّهُ لَا يَيْأَسُ مِن رَّوْحِ اللَّهِ إِلَّا الْقَوْمُ الْكَافِرُونَ',
+        arabic: 'وَلَا تَايْــَٔسُوْا مِنْ رَّوْحِ اللّٰهِ ؕ اِنَّهٗ لَا يَايْــَٔسُ مِنْ رَّوْحِ اللّٰهِ اِلَّا الْقَوْمُ الْكٰفِرُوْنَ',
         english: 'And do not despair of the mercy of Allah. Indeed, no one despairs of the mercy of Allah except the disbelieving people.',
         urdu: 'اللہ کی رحمت سے ناامید نہ ہو۔ اللہ کی رحمت سے صرف کافر لوگ ہی ناامید ہوتے ہیں۔',
         surahName: 'Yusuf',
@@ -295,7 +295,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 39,
         ayah: 53,
-        arabic: 'قُلْ يَا عِبَادِيَ الَّذِينَ أَسْرَفُوا عَلَىٰ أَنفُسِهِمْ لَا تَقْنَطُوا مِن رَّحْمَةِ اللَّهِ',
+        arabic: 'قُلْ يٰعِبَادِىَ الَّذِيْنَ اَسْرَفُوْا عَلٰٓى اَنْفُسِهِمْ لَا تَقْنَطُوْا مِنْ رَّحْمَةِ اللّٰهِ ؕ',
         english: 'Say, "O My servants who have transgressed against themselves, do not despair of the mercy of Allah."',
         urdu: 'کہہ دو اے میرے بندو جنہوں نے اپنی جانوں پر زیادتی کی اللہ کی رحمت سے ناامید نہ ہو۔',
         surahName: 'Az-Zumar',
@@ -306,7 +306,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 94,
         ayah: 5,
-        arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',
+        arabic: 'فَاِنَّ مَعَ الْعُسْرِ يُسْرًا ۙ',
         english: 'Indeed, with hardship comes ease.',
         urdu: 'بے شک مشکل کے ساتھ آسانی ہے۔',
         surahName: 'Ash-Sharh',
@@ -317,7 +317,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 2,
         ayah: 214,
-        arabic: 'أَلَا إِنَّ نَصْرَ اللَّهِ قَرِيبٌ',
+        arabic: 'اَلَاۤ اِنَّ نَصْرَ اللّٰهِ قَرِيْبٌ',
         english: 'Unquestionably, the help of Allah is near.',
         urdu: 'سن لو! اللہ کی مدد قریب ہے۔',
         surahName: 'Al-Baqarah',
@@ -328,7 +328,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 65,
         ayah: 2,
-        arabic: 'وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا',
+        arabic: 'وَمَنْ يَّـتَّـقِ اللّٰهَ يَجْعَلْ لَّهٗ مَخْرَجًا ۙ',
         english: 'And whoever fears Allah — He will make for him a way out.',
         urdu: 'اور جو اللہ سے ڈرے اللہ اس کے لیے نکلنے کا راستہ بنا دے گا۔',
         surahName: 'At-Talaq',
@@ -339,7 +339,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 3,
         ayah: 139,
-        arabic: 'وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ',
+        arabic: 'وَلَا تَهِنُوْا وَ لَا تَحْزَنُوْا وَاَنْتُمُ الْاَعْلَوْنَ اِنْ كُنْتُمْ مُّؤْمِنِيْنَ',
         english: 'So do not weaken and do not grieve, and you will be superior if you are [true] believers.',
         urdu: 'اور ہمت نہ ہارو اور نہ غم کرو اور تم ہی غالب رہو گے اگر تم مومن ہو۔',
         surahName: 'Al-Imran',
@@ -361,7 +361,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 1,
         ayah: 6,
-        arabic: 'اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ',
+        arabic: 'اِهْدِنَا الصِّرَاطَ الْمُسْتَقِيْمَ ۙ',
         english: 'Guide us to the straight path.',
         urdu: 'ہمیں سیدھے راستے کی ہدایت دے۔',
         surahName: 'Al-Fatiha',
@@ -372,7 +372,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 2,
         ayah: 186,
-        arabic: 'وَإِذَا سَأَلَكَ عِبَادِي عَنِّي فَإِنِّي قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ الدَّاعِ إِذَا دَعَانِ',
+        arabic: 'وَاِذَا سَاَلَـكَ عِبَادِىْ عَنِّىْ فَاِنِّىْ قَرِيْبٌ ؕ اُجِيْبُ دَعْوَةَ الدَّاعِ اِذَا دَعَانِ',
         english: 'And when My servants ask you about Me — indeed I am near. I respond to the invocation of the supplicant when he calls upon Me.',
         urdu: 'اور جب میرے بندے تمہارے بارے میں پوچھیں تو میں قریب ہوں۔ پکارنے والے کی پکار سنتا ہوں جب وہ مجھے پکارے۔',
         surahName: 'Al-Baqarah',
@@ -383,7 +383,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 6,
         ayah: 97,
-        arabic: 'وَهُوَ الَّذِي جَعَلَ لَكُمُ النُّجُومَ لِتَهْتَدُوا بِهَا فِي ظُلُمَاتِ الْبَرِّ وَالْبَحْرِ',
+        arabic: 'وَهُوَ الَّذِىْ جَعَلَ لَـكُمُ النُّجُوْمَ لِتَهْتَدُوْا بِهَا فِىْ ظُلُمٰتِ الْبَرِّ وَالْبَحْرِ ؕ',
         english: 'And it is He who placed for you the stars that you may be guided by them through the darknesses of the land and sea.',
         urdu: 'اور وہی ہے جس نے تمہارے لیے ستارے بنائے تاکہ تم خشکی اور سمندر کے اندھیروں میں راستہ پا سکو۔',
         surahName: "Al-An'am",
@@ -394,7 +394,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 20,
         ayah: 114,
-        arabic: 'وَقُل رَّبِّ زِدْنِي عِلْمًا',
+        arabic: 'وَقُلْ رَّبِّ زِدْنِىْ عِلْمًا',
         english: 'And say, "My Lord, increase me in knowledge."',
         urdu: 'اور کہو اے میرے رب! میرا علم بڑھا دے۔',
         surahName: 'Ta-Ha',
@@ -405,7 +405,7 @@ const STATIC_VERSES: Record<string, StaticEmotionData> = {
       {
         surah: 29,
         ayah: 69,
-        arabic: 'وَالَّذِينَ جَاهَدُوا فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا',
+        arabic: 'وَالَّذِيْنَ جَاهَدُوْا فِيْنَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ؕ',
         english: 'And those who strive for Us — We will surely guide them to Our ways.',
         urdu: 'اور جو لوگ ہماری راہ میں جدوجہد کرتے ہیں ہم انہیں اپنے راستے دکھا دیں گے۔',
         surahName: 'Al-Ankabut',

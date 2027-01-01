@@ -43,10 +43,14 @@ import { withAlpha } from '@/lib/color';
 import { BRAND, SHADOWS, RADIUS, SPACING, TYPOGRAPHY, MIN_TOUCH } from '@/constants/theme';
 import { useShare } from '@/contexts/ShareContext';
 import { EmotionService } from '@/lib/emotionService';
+import QuranText from '@/components/quran/QuranText';
 
 const { width } = Dimensions.get('window');
 const CARD_GAP = 12;
 const CTA_IDLE_DARK = ['rgba(255,255,255,0.06)', 'rgba(255,255,255,0.06)'] as const;
+
+/** The closing card's verse, as the Mushaf writes it (tools/quote-quran.ts writes the text). */
+const CLOSING_VERSE = { surah: 13, ayah: 28, arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ ؕ' };
 
 function getGreeting(): string {
   const h = new Date().getHours();
@@ -791,9 +795,14 @@ export default function HomeScreen() {
                   <Text style={[styles.closingDecoChar, { color: theme.onHeroWarm }]}>﷽</Text>
                 </View>
 
-                <Text style={styles.closingArabic}>
-                  اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ
-                </Text>
+                <QuranText
+                  text={CLOSING_VERSE.arabic}
+                  fontSize={22}
+                  lineHeight={40}
+                  color="rgba(255,255,255,0.92)"
+                  markerColor="rgba(255,255,255,0.92)"
+                  style={styles.closingArabic}
+                />
 
                 <View style={[styles.closingQuoteLine, { backgroundColor: theme.onHeroWarm + '59' }]} />
 

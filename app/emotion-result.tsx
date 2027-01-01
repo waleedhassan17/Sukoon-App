@@ -29,6 +29,7 @@ import { EmotionService } from '@/lib/emotionService';
 import type { EmotionResult, VerseRecommendation, AnalysisResult, FallbackReason } from '@/lib/emotionService';
 import { t, useLocale } from '@/lib/i18n';
 import { getStaticEmotionData } from '@/lib/staticVerses';
+import QuranText from '@/components/quran/QuranText';
 import { useShare } from '@/contexts/ShareContext';
 import { EMOTION_MAP } from '@/constants/theme';
 
@@ -437,7 +438,14 @@ export default function EmotionResultScreen() {
 
                     {/* Arabic */}
                     <View style={[s.arabicWrap, { backgroundColor: theme.primaryMuted + '08' }]}>
-                      <Text style={[s.arabicText, { color: theme.arabicText, fontSize: sizes.arabic, lineHeight: sizes.arabicLine }]}>{(verse.arabic || '').replace(/[\u06DF\u06E0]/g, '')}</Text>
+                      <QuranText
+                        text={verse.arabic || ''}
+                        fontSize={sizes.arabic}
+                        lineHeight={sizes.arabicLine}
+                        color={theme.arabicText}
+                        markerColor={theme.primaryMuted}
+                        style={s.arabicText}
+                      />
                     </View>
 
                     {/* Gold divider */}

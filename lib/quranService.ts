@@ -22,7 +22,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cleanQuranEncTranslation, cleanUthmaniText, hasPresentationLetters, standardArabicLetters, stripHtmlFromTranslation } from './quranText';
-import { indoPakAyahTexts } from './mushafService';
+import { ayahQuote, indoPakAyahTexts } from './mushafService';
 
 // fawazahmed0/quran-api — CDN-hosted Arabic Quran text (Quran Academy Uthmani)
 const FAWAZ_QURAN_BASE = 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1';
@@ -1283,7 +1283,7 @@ export const QuranService = {
         if (!arabicText && !enData && !urData) throw new Error('All APIs returned no data');
 
         return {
-          arabic: cleanUthmaniText(arabicText),
+          arabic: ayahQuote(randomSurah.number, randomAyaNum) || cleanUthmaniText(arabicText),
           english: cleanQuranEncTranslation(enData?.translation),
           urdu: cleanQuranEncTranslation(urData?.translation),
           surah: randomSurah.number,
@@ -1303,7 +1303,7 @@ export const QuranService = {
         ]);
         if (!ar || !ar.data) throw new Error('Invalid response');
         return {
-          arabic: cleanUthmaniText(ar.data.text || ''),
+          arabic: ayahQuote(ar.data.surah.number, ar.data.numberInSurah) || cleanUthmaniText(ar.data.text || ''),
           english: en?.data?.text || '',
           urdu: ur?.data?.text || '',
           surah: ar.data.surah.number,
@@ -1313,7 +1313,7 @@ export const QuranService = {
       } catch {
         // Hardcoded fallback
         return {
-          arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ',
+          arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ ؕ',
           english: 'Unquestionably, by the remembrance of Allāh hearts are assured.',
           urdu: 'یاد رکھو اللہ کے ذکر سے ہی دلوں کو تسلی حاصل ہوتی ہے.',
           surah: 13,

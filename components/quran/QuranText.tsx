@@ -31,6 +31,15 @@ const GLUE = '\u00A0';
  */
 const IN_WORD = ' \u2060';
 
+/**
+ * U+2060 WORD JOINER, after a box that ends the text, so a box is never a Text's last
+ * character: React Native (TextLayoutManager) places a last-character box of a right-to-left
+ * paragraph as if its line were right-aligned, so in a centred Text (a closing card, a share
+ * card) the verse's final sign was drawn over a word in the middle of the line. Nothing is
+ * drawn for it and no line may break on either side of it.
+ */
+const END = '\u2060';
+
 const tokenCache = new Map<string, QuranToken[]>();
 
 /**
@@ -134,7 +143,7 @@ export function quranInline(tokens: QuranToken[], o: InlineOptions): React.React
       );
     }
   });
-  if (words) out.push(words);
+  out.push(words || END);
   return out;
 }
 
@@ -158,6 +167,12 @@ export function quranFontScale(): number {
   return PixelRatio.getFontScale() || 1;
 }
 
+/**
+ * The Text takes its parent's full width; its textAlign places the words. Fabric lays a Text
+ * out a second time, at its rounded frame width, to place the boxes. A Text that had shrunk to
+ * its words (in a centring parent) can come out a fraction of a pixel short, and its last box,
+ * a stop sign ending the verse, then drops alone onto a line below.
+ */
 export default function QuranText({ text, fontSize: size, lineHeight: line, color, markerColor, ayah, style, numberOfLines }: Props) {
   const scale = quranFontScale();
   const fontSize = size * scale;
@@ -167,7 +182,7 @@ export default function QuranText({ text, fontSize: size, lineHeight: line, colo
       numberOfLines={numberOfLines}
       allowFontScaling={false}
       style={[
-        { fontFamily: QURAN_FONT, color, textAlign: 'right', writingDirection: 'rtl' },
+        { fontFamily: QURAN_FONT, color, textAlign: 'right', writingDirection: 'rtl', alignSelf: 'stretch' },
         style,
         // The size the boxes are drawn for always wins over a style's.
         { fontFamily: QURAN_FONT, fontSize, lineHeight },

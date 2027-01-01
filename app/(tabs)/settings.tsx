@@ -34,10 +34,17 @@ import { BRAND } from '@/constants/theme';
 import { withAlpha } from '@/lib/color';
 import { useFontSize } from '@/contexts/FontSizeContext';
 import { QuranService } from '@/lib/quranService';
+import QuranText from '@/components/quran/QuranText';
 import { DataSyncService } from '@/lib/dataSyncService';
 import { UserProfileService } from '@/lib/userProfileService';
 
 /* ─── Staggered entry hook ─── */
+/** The font-size preview: the Bismillah, as the Mushaf writes it (tools/quote-quran.ts writes the text). */
+const PREVIEW_VERSE = { surah: 1, ayah: 1, arabic: 'بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيْمِ' };
+
+/** The closing card's verse, as the Mushaf writes it (tools/quote-quran.ts writes the text). */
+const CLOSING_VERSE = { surah: 65, ayah: 3, arabic: 'وَمَنْ يَّتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهٗ ؕ' };
+
 function useStaggeredEntry(count: number, baseDelay = 70) {
   const opacities = useRef(Array.from({ length: count }, () => new Animated.Value(0))).current;
   const slides = useRef(Array.from({ length: count }, () => new Animated.Value(16))).current;
@@ -264,14 +271,14 @@ export default function SettingsScreen() {
 
               {/* Live Preview Area */}
               <View style={[styles.previewArea, { backgroundColor: theme.surfaceMuted }]}>
-                <Text
-                  style={[
-                    styles.previewArabic,
-                    { fontSize: sizes.arabic, color: theme.arabicText },
-                  ]}
-                >
-                  بِسۡمِ اللّٰهِ الرَّحۡمٰنِ الرَّحِيۡمِ
-                </Text>
+                <QuranText
+                  text={PREVIEW_VERSE.arabic}
+                  fontSize={sizes.arabic}
+                  lineHeight={sizes.arabicLine}
+                  color={theme.arabicText}
+                  markerColor={theme.primaryMuted}
+                  style={styles.previewArabic}
+                />
                 <View style={[styles.previewDivider, { backgroundColor: `${theme.accentWarm}4D` }]} />
                 <Text
                   style={[
@@ -568,9 +575,14 @@ export default function SettingsScreen() {
                 <View style={styles.closingDecoTop}>
                   <Text style={[styles.closingDecoChar, { color: theme.onHeroWarm }]}>﷽</Text>
                 </View>
-                <Text style={styles.closingArabic}>
-                  وَمَنْ يَّتَوَكَّلْ عَلَى اللّٰهِ فَهُوَ حَسْبُهٗ
-                </Text>
+                <QuranText
+                  text={CLOSING_VERSE.arabic}
+                  fontSize={22}
+                  lineHeight={40}
+                  color="rgba(255,255,255,0.92)"
+                  markerColor="rgba(255,255,255,0.92)"
+                  style={styles.closingArabic}
+                />
                 <View style={styles.closingDivider} />
                 <Text style={styles.closingEnglish}>
                   "And whoever relies upon Allāh -{'\n'}then He is sufficient for him."

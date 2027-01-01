@@ -30,6 +30,9 @@ import QuranText from '@/components/quran/QuranText';
 
 type Tab = 'verses' | 'hadees';
 
+/** The closing card's verse, as the Mushaf writes it (tools/quote-quran.ts writes the text). */
+const CLOSING_VERSE = { surah: 2, ayah: 152, arabic: 'فَاذْكُرُوْنِىْٓ اَذْكُرْكُمْ' };
+
 export default function SavedScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
@@ -241,8 +244,7 @@ export default function SavedScreen() {
                   {/* Arabic Text */}
                   <View style={[styles.arabicWrap, { backgroundColor: theme.primaryMuted + '08' }]}>
                     <QuranText
-                      text={(verse.arabic || '').replace(/[\u06DF\u06E0]/g, '')}
-                      ayah={verse.ayah}
+                      text={verse.arabic || ''}
                       fontSize={sizes.arabic}
                       lineHeight={sizes.arabicLine}
                       color={theme.arabicText}
@@ -289,9 +291,14 @@ export default function SavedScreen() {
                   <View style={styles.bottomDecoTop}>
                     <Text style={[styles.bottomDecoChar, { color: theme.onHeroWarm }]}>﷽</Text>
                   </View>
-                  <Text style={styles.bottomArabic}>
-                    فَاذْكُرُونِي أَذْكُرْكُمْ
-                  </Text>
+                  <QuranText
+                    text={CLOSING_VERSE.arabic}
+                    fontSize={22}
+                    lineHeight={40}
+                    color="rgba(255,255,255,0.92)"
+                    markerColor="rgba(255,255,255,0.92)"
+                    style={styles.bottomArabic}
+                  />
                   <View style={styles.bottomDividerLine} />
                   <Text style={styles.bottomEnglish}>
                     "So remember Me; I will remember you."
@@ -673,7 +680,7 @@ const styles = StyleSheet.create({
   bottomArabic: {
     fontSize: 22,
     color: 'rgba(255,255,255,0.92)',
-    textAlign: 'right',
+    textAlign: 'center',
     writingDirection: 'rtl',
     lineHeight: 40,
     marginBottom: 14,

@@ -28,6 +28,7 @@ import { ReadingProgress, LastPosition } from '@/lib/readingProgress';
 import { ListenStats } from '@/lib/audiobooks/stats';
 import { ListenStatsSummary } from '@/lib/audiobooks/types';
 import { t } from '@/lib/i18n';
+import QuranText from '@/components/quran/QuranText';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -36,16 +37,16 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 const { width: SW } = Dimensions.get('window');
 
 const QUOTES = [
-  { arabic: 'وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ', english: '"And He is with you wherever you are."', ref: 'Al-Hadid (57:4)' },
-  { arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا', english: '"For indeed, with hardship comes ease."', ref: 'Ash-Sharh (94:5)' },
-  { arabic: 'فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ', english: '"So which of the favors of your Lord would you deny?"', ref: 'Ar-Rahman (55:13)' },
-  { arabic: 'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ', english: '"Indeed, Allah is with the patient."', ref: 'Al-Baqarah (2:153)' },
-  { arabic: 'وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ', english: '"And your Lord is going to give you, and you will be satisfied."', ref: 'Ad-Duha (93:5)' },
-  { arabic: 'رَبِّ اشْرَحْ لِي صَدْرِي', english: '"My Lord, expand for me my breast [with assurance]."', ref: 'Ta-Ha (20:25)' },
-  { arabic: 'وَنَحْنُ أَقْرَبُ إِلَيْهِ مِنْ حَبْلِ الْوَرِيدِ', english: '"And We are closer to him than his jugular vein."', ref: 'Qaf (50:16)' },
-  { arabic: 'ادْعُونِي أَسْتَجِبْ لَكُمْ', english: '"Call upon Me; I will respond to you."', ref: 'Ghafir (40:60)' },
-  { arabic: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا', english: '"Allah does not burden a soul beyond that it can bear."', ref: 'Al-Baqarah (2:286)' },
-  { arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ', english: '"Unquestionably, by the remembrance of Allāh hearts are assured."', ref: 'Ar-Ra\'d (13:28)' },
+  { arabic: 'وَهُوَ مَعَكُمْ اَيْنَ مَا كُنْتُمْ ؕ', english: '"And He is with you wherever you are."', ref: 'Al-Hadid (57:4)' },
+  { arabic: 'فَاِنَّ مَعَ الْعُسْرِ يُسْرًا ۙ', english: '"For indeed, with hardship comes ease."', ref: 'Ash-Sharh (94:5)' },
+  { arabic: 'فَبِاَىِّ اٰلَاۤءِ رَبِّكُمَا تُكَذِّبٰنِ', english: '"So which of the favors of your Lord would you deny?"', ref: 'Ar-Rahman (55:13)' },
+  { arabic: 'اِنَّ اللّٰهَ مَعَ الصّٰبِرِيْنَ', english: '"Indeed, Allah is with the patient."', ref: 'Al-Baqarah (2:153)' },
+  { arabic: 'وَلَسَوْفَ يُعْطِيْكَ رَبُّكَ فَتَرْضٰى ؕ', english: '"And your Lord is going to give you, and you will be satisfied."', ref: 'Ad-Duha (93:5)' },
+  { arabic: 'رَبِّ اشْرَحْ لِىْ صَدْرِىْ ۙ', english: '"My Lord, expand for me my breast [with assurance]."', ref: 'Ta-Ha (20:25)' },
+  { arabic: 'وَنَحْنُ اَقْرَبُ اِلَيْهِ مِنْ حَبْلِ الْوَرِيْدِ', english: '"And We are closer to him than his jugular vein."', ref: 'Qaf (50:16)' },
+  { arabic: 'ادْعُوْنِىْۤ اَسْتَجِبْ لَـكُمْ ؕ', english: '"Call upon Me; I will respond to you."', ref: 'Ghafir (40:60)' },
+  { arabic: 'لَا يُكَلِّفُ اللّٰهُ نَفْسًا اِلَّا وُسْعَهَا ؕ', english: '"Allah does not burden a soul beyond that it can bear."', ref: 'Al-Baqarah (2:286)' },
+  { arabic: 'اَلَا بِذِكْرِ اللّٰهِ تَطْمَٮِٕنُّ الْقُلُوْبُ ؕ', english: '"Unquestionably, by the remembrance of Allāh hearts are assured."', ref: 'Ar-Ra\'d (13:28)' },
 ];
 
 /* ─── Time Formatter ─── */
@@ -150,7 +151,7 @@ function QuoteCard() {
       style={[st.quoteCard, { shadowColor: theme.shadowColor }]}
     >
       <Ionicons name="chatbox-ellipses-outline" size={24} color={theme.textOnDarkMuted} style={{ marginBottom: 8 }} />
-      <Text style={st.quoteArabic}>{quote.arabic}</Text>
+      <QuranText text={quote.arabic} fontSize={18} lineHeight={32} color="#fff" markerColor="#fff" style={st.quoteArabic} />
       <Text style={st.quoteEnglish}>{quote.english}</Text>
       <Text style={[st.quoteRef, { color: theme.textOnDarkMuted }]}>— {quote.ref}</Text>
     </LinearGradient>

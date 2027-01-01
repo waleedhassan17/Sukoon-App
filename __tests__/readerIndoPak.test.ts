@@ -228,6 +228,22 @@ describe('quranInline (signs and ayah numbers as boxes in the text)', () => {
       if (React.isValidElement(c)) expect(String(out[i - 1])).toMatch(/\u00A0$/);
     });
   });
+
+  it('never ends with a box (React Native would place it as if the line were right-aligned)', () => {
+    // Ends with the ayah number, with a stop sign, and with a word.
+    const endings = [
+      out,
+      quranInline(tokenizeIndoPak(indoPakAyahTexts(1)[7]), { fontSize: 24, color: '#000', markerColor: '#080' }),
+      quranInline(tokenizeIndoPak(indoPakAyahTexts(1)[1]), { fontSize: 24, color: '#000', markerColor: '#080' }),
+    ];
+    expect(endings[1].some((c) => React.isValidElement(c))).toBe(true);
+    for (const kids of endings) {
+      const last = kids[kids.length - 1];
+      expect(React.isValidElement(last)).toBe(false);
+      expect(typeof last).toBe('string');
+    }
+    expect(endings[0][endings[0].length - 1]).toBe('\u2060');
+  });
 });
 
 describe('reader screens', () => {
