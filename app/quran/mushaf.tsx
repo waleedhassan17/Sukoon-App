@@ -3,11 +3,12 @@
  * BUNDLED layout JSON (assets/mushaf/*.json, built from the QUL databases).
  * Route: /quran/mushaf?lines=15|16&startPage=<n>&juz=<n>
  *
- * Each Quran page fills the FULL screen and is framed by a proper ornamental
- * border (like a printed Mushaf). The list is paged so exactly ONE page shows at
- * a time. Lines are set like the printed page (components/quran/QuranLine.tsx):
- * one font size per page, every line justified to both margins, stop signs between
- * the words and each ayah number in its ornament, distributed over the page height.
+ * Each Quran page fills the FULL screen and is set like a printed Pakistani Mushaf: the
+ * surah, page number and para across the top, the lines inside a double rule with a rule
+ * under every line, and the first line of a para in a band. The list is paged so exactly ONE
+ * page shows at a time. Lines are set like the printed page (components/quran/QuranLine.tsx):
+ * one font size per page, in the heavy strokes of print, every line justified to both
+ * margins, stop signs between the words and each ayah number in its ornament.
  */
 
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
@@ -19,6 +20,8 @@ import {
   Dimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { urduDigits } from '@/lib/indoPak';
+import { quranBoldStyle } from '@/lib/quranBold';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeBack } from '@/lib/useSafeBack';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -36,17 +39,31 @@ import {
   pageTokens,
   bismillahTokens,
   bannerHasBismillah,
+  paraName,
+  surahHeaderName,
   MushafLayout,
   MushafRow,
 } from '@/lib/mushafService';
 
 const { width: SW, height: SH } = Dimensions.get('window');
 
-/** Width of a page's text: the screen less the page padding, both borders and their padding. */
-const TEXT_WIDTH = SW - 2 * (10 + 2.5 + 4 + 1.5 + 10);
+/**
+ * A standard page, as printed: the header (surah · page · para), then a heavy outer rule, a
+ * gap and a thin inner rule round the lines, with a hairline rule under every line. The text
+ * keeps LINE_PAD from the inner rule, room for ink that reaches past a line's ends.
+ */
+const PAGE_PAD_X = 10;
+const PAGE_PAD_Y = 8;
+const HEADER_H = 30;
+const FRAME_OUTER = 2;
+const FRAME_GAP = 2;
+const FRAME_INNER = 1;
+const LINE_PAD = 10;
+/** Width of a page's text: the screen less the page padding, the frame and the text's margin. */
+const TEXT_WIDTH = SW - 2 * (PAGE_PAD_X + FRAME_OUTER + FRAME_GAP + FRAME_INNER + LINE_PAD);
+/** Height a standard page's lines share: the page less its padding, header and frame. */
+const PAGE_CHROME = 2 * PAGE_PAD_Y + HEADER_H + 2 * (FRAME_OUTER + FRAME_GAP + FRAME_INNER);
 const OPENING_TEXT_WIDTH = SW - 2 * (10 + 4 + 4 + 1.5 + 10);
-/** Height a standard page's lines get: the page less its labels, borders, padding and number. */
-const PAGE_CHROME = 16 + 22 + 2 * (2.5 + 4 + 1.5 + 8) + 24;
 /**
  * A surah banner takes one row of the page, as the heading takes one line in print; one that
  * carries the Bismillah (a one-line heading of the 16-line edition) takes a second row for it.
@@ -107,7 +124,7 @@ export default function MushafScreen() {
   }, []);
 
   /* ── One line (banner / bismillah / ayah), full width, at the page's font size ── */
-  const renderRow = useCallback((row: MushafRow, key: string, fs: number, tokens: QuranToken[], withBismillah = false) => {
+  const renderRow = useCallback((row: MushafRow, key: string, fs: number, tokens: QuranToken[], withBismillah = false, band = false) => {
     if (row.t === 's') {
       const meta = surahMap.get(row.n || 0);
       const rowH = ROW_EM * fs;
@@ -123,13 +140,13 @@ export default function MushafScreen() {
           >
             <View style={[styles.bannerTitle, { height: rowH - 0.2 * fs, gap: 0.6 * fs }]}>
               <View style={orn} />
-              <Text allowFontScaling={false} style={[styles.bannerArabic, { fontSize: BANNER_TEXT * fs }]} numberOfLines={1}>
+              <Text allowFontScaling={false} style={[styles.bannerArabic, quranBoldStyle(), { fontSize: BANNER_TEXT * fs }]} numberOfLines={1}>
                 {surahTitle(meta?.name, row.n || 0)}
               </Text>
               <View style={orn} />
             </View>
             {withBismillah ? (
-              <QuranLine tokens={bismillahTokens()} fontSize={BANNER_TEXT * fs} centred color="#fff" markerColor="#fff" />
+              <QuranLine tokens={bismillahTokens()} fontSize={BANNER_TEXT * fs} centred color="#fff" markerColor="#fff" bold />
             ) : null}
           </LinearGradient>
         </View>
@@ -138,7 +155,7 @@ export default function MushafScreen() {
     if (row.t === 'b') {
       return (
         <View key={key} style={styles.lineWrap}>
-          <QuranLine tokens={bismillahTokens()} fontSize={fs} centred color={theme.primary} markerColor={theme.primaryMuted} />
+          <QuranLine tokens={bismillahTokens()} fontSize={fs} centred color={theme.primary} markerColor={theme.primaryMuted} bold />
         </View>
       );
     }
@@ -148,8 +165,9 @@ export default function MushafScreen() {
           tokens={tokens}
           fontSize={fs}
           centred={row.c === 1}
-          color={theme.arabicText}
-          markerColor={theme.primaryMuted}
+          color={band ? '#fff' : theme.arabicText}
+          markerColor={band ? '#fff' : theme.primaryMuted}
+          bold
         />
       </View>
     );
@@ -158,14 +176,23 @@ export default function MushafScreen() {
   const renderPage = useCallback(({ item: pageNumber }: { item: number }) => {
     const rows = getPageRows(layout, pageNumber);
     const tokens = pageTokens(layout, pageNumber);
-    const surahName = surahMap.get(pageSurahMap[pageNumber])?.englishName || '';
+    const surahNum = pageSurahMap[pageNumber];
+    const surahName = surahHeaderName(surahMap.get(surahNum)?.name);
     const juz = juzForPage(layout, pageNumber);
-    const isShort = rows.length < linesPerPage;
     // A one-line heading (16-line edition) carries the Bismillah in its banner.
     const bismillahIn = (i: number) => bannerHasBismillah(rows, i);
-    // Every row is a line of text or a banner (two rows when it carries the Bismillah).
-    const bannerBismillahs = rows.filter((_, i) => bismillahIn(i)).length;
-    const fs = mushafFontSize(linesPerPage, pageNumber, TEXT_WIDTH, pageHeight - PAGE_CHROME, Math.max(1, rows.length + bannerBismillahs));
+    // Every row is a line of text or a banner (two rows when it carries the Bismillah). Each
+    // row has an equal share of the page; a page of fewer rows (the last) keeps that share and
+    // sits in the middle of the frame.
+    const units = rows.map((_, i) => (bismillahIn(i) ? 2 : 1));
+    const slots = Math.max(linesPerPage, units.reduce((a, b) => a + b, 0));
+    const bodyH = pageHeight - PAGE_CHROME;
+    const slotH = bodyH / slots;
+    const isShort = slots > units.reduce((a, b) => a + b, 0);
+    const fs = mushafFontSize(linesPerPage, pageNumber, TEXT_WIDTH, bodyH, slots);
+    // A para's first line is set in a band, as printed (every para that opens with a line of
+    // text opens its page with it; the others open with their surah's heading).
+    const paraOpens = layout.juzPages[juz - 1] === pageNumber && rows[0]?.t === 'a';
 
     // ── Ornate opening pages: Al-Fatiha (1) & Al-Baqarah (2) ──
     if (pageNumber <= 2) {
@@ -180,7 +207,7 @@ export default function MushafScreen() {
               <Corners tint={theme.accentWarm} />
               <LinearGradient colors={theme.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.openCrown, { borderColor: theme.onHeroWarm + '88' }]}>
                 <Text allowFontScaling={false} style={[styles.openCrownDeco, { color: theme.onHeroWarm }]}>۞</Text>
-                <Text allowFontScaling={false} style={styles.openCrownArabic} numberOfLines={1}>{surahTitle(meta?.name, sNum)}</Text>
+                <Text allowFontScaling={false} style={[styles.openCrownArabic, quranBoldStyle()]} numberOfLines={1}>{surahTitle(meta?.name, sNum)}</Text>
                 {!!meta?.englishName && (
                   <Text allowFontScaling={false} style={styles.openCrownSub} numberOfLines={1}>{meta.englishName} · {meta.numberOfAyahs} Ayahs · {meta.revelationType}</Text>
                 )}
@@ -200,22 +227,46 @@ export default function MushafScreen() {
       );
     }
 
-    // ── Standard full page with ornamental border ──
+    // ── Standard page, ruled as printed ──
+    const ink = theme.arabicText;
+    const bold = quranBoldStyle();
     return (
       <View style={[styles.page, { height: pageHeight }]}>
-        <View style={styles.topLabels}>
-          <Text allowFontScaling={false} style={[styles.labelText, { color: theme.textSecondary }]} numberOfLines={1}>{surahName}</Text>
-          <Text allowFontScaling={false} style={[styles.labelText, { color: theme.textSecondary }]}>Para {juz}</Text>
+        {/* The para on the left, the page number in the middle, the surah on the right. */}
+        <View style={styles.printHeader}>
+          <Text allowFontScaling={false} style={[styles.headerSide, bold, { color: ink, textAlign: 'left' }]} numberOfLines={1}>
+            {`${paraName(juz)} ${urduDigits(juz)}`}
+          </Text>
+          <Text allowFontScaling={false} style={[styles.headerPage, bold, { color: ink }]} accessibilityLabel={`Page ${pageNumber} of ${layout.totalPages}`}>
+            {urduDigits(pageNumber)}
+          </Text>
+          <Text allowFontScaling={false} style={[styles.headerSide, bold, { color: ink, textAlign: 'right' }]} numberOfLines={1}>
+            {surahName ? `${surahName} ${urduDigits(surahNum)}` : urduDigits(surahNum)}
+          </Text>
         </View>
-        <View style={[styles.pageBorder, { borderColor: theme.accentWarm, backgroundColor: theme.surfaceElevated }]}>
-          <View style={[styles.pageBorderInner, { borderColor: theme.accentWarm + '55' }]}>
-            <Corners tint={theme.accentWarm} />
-            <View style={[styles.body, isShort ? styles.bodyCentered : styles.bodyFill]}>
-              {rows.map((r, idx) => renderRow(r, `${pageNumber}-${idx}`, fs, tokens[idx], bismillahIn(idx)))}
-            </View>
+        <View style={[styles.frameOuter, { borderColor: ink, backgroundColor: theme.surfaceElevated }]}>
+          <View style={[styles.frameInner, { borderColor: ink }, isShort && styles.bodyCentered]}>
+            {rows.map((r, idx) => {
+              const last = idx === rows.length - 1;
+              return (
+                <View
+                  key={`${pageNumber}-${idx}`}
+                  style={[
+                    styles.slot,
+                    { height: units[idx] * slotH, borderColor: ink + '66' },
+                    (!last || isShort) && { borderBottomWidth: RULE },
+                    isShort && idx === 0 && { borderTopWidth: RULE },
+                  ]}
+                >
+                  {paraOpens && idx === 0 ? (
+                    <LinearGradient colors={theme.headerGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+                  ) : null}
+                  {renderRow(r, `${pageNumber}-${idx}-l`, fs, tokens[idx], bismillahIn(idx), paraOpens && idx === 0)}
+                </View>
+              );
+            })}
           </View>
         </View>
-        <Text allowFontScaling={false} style={[styles.pageNum, { color: theme.textTertiary }]}>{pageNumber} / {layout.totalPages}</Text>
       </View>
     );
   }, [layout, surahMap, pageSurahMap, theme, pageHeight, linesPerPage, renderRow]);
@@ -293,6 +344,9 @@ function Ornament({ tint }: { tint: string }) {
   );
 }
 
+/** The rule under each line: one device pixel. */
+const RULE = StyleSheet.hairlineWidth;
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
 
@@ -305,9 +359,7 @@ const styles = StyleSheet.create({
   headerSub: { fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 2 },
 
   /* Full page */
-  page: { width: SW, paddingHorizontal: 10, paddingVertical: 8 },
-  topLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 6, paddingBottom: 6 },
-  labelText: { fontSize: 12, fontWeight: '700', fontFamily: 'AlQalamQuran' },
+  page: { width: SW, paddingHorizontal: PAGE_PAD_X, paddingVertical: PAGE_PAD_Y },
   pageNum: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'center', paddingTop: 6 },
 
   /* Ornamental page border */
@@ -319,10 +371,14 @@ const styles = StyleSheet.create({
   cBL: { bottom: 2, left: 2, borderBottomWidth: 2.5, borderLeftWidth: 2.5, borderBottomLeftRadius: 8 },
   cBR: { bottom: 2, right: 2, borderBottomWidth: 2.5, borderRightWidth: 2.5, borderBottomRightRadius: 8 },
 
-  /* Body line distribution */
-  body: { flex: 1 },
-  bodyFill: { justifyContent: 'space-between' },
-  bodyCentered: { justifyContent: 'center', gap: 6 },
+  /* Standard page, as printed */
+  printHeader: { height: HEADER_H, flexDirection: 'row', direction: 'ltr', alignItems: 'center', paddingHorizontal: 4, gap: 8 },
+  headerSide: { flex: 1, fontFamily: 'AlQalamQuran', fontSize: 15, lineHeight: HEADER_H, writingDirection: 'rtl' },
+  headerPage: { fontFamily: 'AlQalamQuran', fontSize: 18, lineHeight: HEADER_H, textAlign: 'center', minWidth: 40 },
+  frameOuter: { flex: 1, borderWidth: FRAME_OUTER, padding: FRAME_GAP },
+  frameInner: { flex: 1, borderWidth: FRAME_INNER, overflow: 'hidden' },
+  slot: { justifyContent: 'center', paddingHorizontal: LINE_PAD },
+  bodyCentered: { justifyContent: 'center' },
   lineWrap: { justifyContent: 'center', flexShrink: 1 },
 
   /* Surah banner */
@@ -330,14 +386,14 @@ const styles = StyleSheet.create({
   banner: { width: '86%', borderWidth: 1, alignItems: 'center', justifyContent: 'flex-start', overflow: 'visible' },
   bannerTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   bannerOrn: { height: 2, borderRadius: 1 },
-  bannerArabic: { fontFamily: 'AlQalamQuran', fontSize: 20, color: '#fff', fontWeight: '600', writingDirection: 'rtl', textAlign: 'center' },
+  bannerArabic: { fontFamily: 'AlQalamQuran', fontSize: 20, color: '#fff', writingDirection: 'rtl', textAlign: 'center' },
 
   /* Opening pages */
   openBorder: { borderWidth: 4 },
   openBody: { flex: 1, justifyContent: 'center' },
   openCrown: { marginTop: 4, marginBottom: 6, borderRadius: 14, borderWidth: 1, paddingVertical: 12, paddingHorizontal: 16, alignItems: 'center', gap: 3 },
   openCrownDeco: { fontSize: 16, lineHeight: 20, opacity: 0.85 },
-  openCrownArabic: { fontFamily: 'AlQalamQuran', fontSize: 28, lineHeight: 40, color: '#fff', fontWeight: '700', writingDirection: 'rtl', textAlign: 'center' },
+  openCrownArabic: { fontFamily: 'AlQalamQuran', fontSize: 28, lineHeight: 40, color: '#fff', writingDirection: 'rtl', textAlign: 'center' },
   openCrownSub: { fontSize: 11, lineHeight: 15, color: 'rgba(255,255,255,0.8)', fontWeight: '500', letterSpacing: 0.3 },
 
   /* Ornament flourish */

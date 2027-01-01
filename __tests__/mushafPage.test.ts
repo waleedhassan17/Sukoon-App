@@ -57,7 +57,9 @@ describe('page sizing and labels', () => {
   it('gives a banner the height of a row (two with the Bismillah), from the page font size', () => {
     expect(src).not.toMatch(/BANNER_PX|BANNER_BISMILLAH_PX/);
     expect(src).toContain('const rowH = ROW_EM * fs;');
-    expect(src).toContain('rows.length + bannerBismillahs');
+    // Each row an equal slot of the page: a banner with the Bismillah takes two.
+    expect(src).toContain('const units = rows.map((_, i) => (bismillahIn(i) ? 2 : 1));');
+    expect(src).toContain('height: units[idx] * slotH');
   });
 
   it('labels a page with the surah it begins in', () => {

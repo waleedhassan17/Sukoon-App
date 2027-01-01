@@ -21,6 +21,7 @@ import React from 'react';
 import { Text, View, type TextStyle } from 'react-native';
 import type { QuranToken } from '@/lib/indoPak';
 import { urduDigits } from '@/lib/indoPak';
+import { quranBoldWeight } from '@/lib/quranBold';
 import metricsJson from '@/assets/mushaf/metrics.json';
 
 interface Metrics {
@@ -145,9 +146,15 @@ interface LineProps {
   centred?: boolean;
   color: string;
   markerColor: string;
+  /**
+   * The printed Mushaf's heavy strokes, words, signs and ayah numbers alike. AlQalamQuran has
+   * one weight, so Android draws it emboldened (lib/quranBold): the outlines thicken by about
+   * 1/24 of the size and no advance changes, so the page's measured widths still hold.
+   */
+  bold?: boolean;
 }
 
-export default function QuranLine({ tokens, fontSize: fs, centred, color, markerColor }: LineProps) {
+export default function QuranLine({ tokens, fontSize: fs, centred, color, markerColor, bold }: LineProps) {
   const units = lineUnits(tokens);
   const edgeR = M.edgeRight * M.space * fs;
   const edgeL = M.edgeLeft * M.dot * fs;
@@ -155,6 +162,7 @@ export default function QuranLine({ tokens, fontSize: fs, centred, color, marker
     fontFamily: QURAN_FONT,
     fontSize: fs,
     color,
+    fontWeight: bold ? quranBoldWeight() : undefined,
     writingDirection: 'rtl',
     paddingTop: ROOM_TOP * fs,
     paddingBottom: ROOM_BOTTOM * fs,
@@ -217,7 +225,7 @@ export default function QuranLine({ tokens, fontSize: fs, centred, color, marker
                 <Sign text={u.text} fs={fs} style={text} lift={0} />
               ) : (
                 <>
-                  <AyahOrnament n={u.n} fs={fs} color={markerColor} />
+                  <AyahOrnament n={u.n} fs={fs} color={markerColor} bold={bold} />
                   {u.sign ? <Sign text={u.sign} fs={fs} style={text} lift={1} /> : null}
                 </>
               )}
@@ -328,11 +336,13 @@ export function AyahOrnament({
   fs,
   color,
   centre = '50%',
+  bold,
 }: {
   n: number;
   fs: number;
   color: string;
   centre?: number | `${number}%`;
+  bold?: boolean;
 }) {
   const digits = urduDigits(n);
   const os = ORNAMENT * fs;
@@ -348,6 +358,7 @@ export function AyahOrnament({
     width: wide,
     textAlign: 'center',
     fontFamily: QURAN_FONT,
+    fontWeight: bold ? quranBoldWeight() : undefined,
     color,
   };
   return (

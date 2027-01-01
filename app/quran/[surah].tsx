@@ -41,6 +41,7 @@ import { BRAND } from '@/constants/theme';
 import { withAlpha } from '@/lib/color';
 import QuranText, { quranFontScale, quranInline, quranTokens } from '@/components/quran/QuranText';
 import { bismillahTokens, tokensText } from '@/lib/mushafService';
+import { quranBoldStyle } from '@/lib/quranBold';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -328,7 +329,7 @@ const PageFrame = React.memo(function PageFrame({
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                   }}
                   style={[
-                    playing && { fontWeight: '700', color: theme.primary },
+                    playing && { ...quranBoldStyle(), color: theme.primary },
                     sel && { backgroundColor: selBg },
                     saved && !playing && !sel && { color: theme.primary },
                   ]}
@@ -477,7 +478,7 @@ const VerseCard = React.memo(function VerseCard({
           lineHeight={sizes.arabicLine}
           color={theme.arabicText}
           markerColor={theme.primaryMuted}
-          style={[s.vArabic, isPlaying && { fontWeight: '700' }]}
+          style={[s.vArabic, isPlaying && quranBoldStyle()]}
         />
         {hasTrans && (
           <View style={s.vTransWrap}>

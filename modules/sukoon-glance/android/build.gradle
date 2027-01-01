@@ -13,3 +13,8 @@ android {
     versionName '1.0.0'
   }
 }
+
+dependencies {
+  // ReactFontManager, to register the Quran font (SukoonGlanceModule).
+  implementation 'com.facebook.react:react-android'
+}

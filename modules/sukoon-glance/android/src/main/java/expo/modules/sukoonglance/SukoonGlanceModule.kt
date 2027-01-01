@@ -1,6 +1,8 @@
 package expo.modules.sukoonglance
 
 import android.content.Context
+import android.graphics.Typeface
+import com.facebook.react.common.assets.ReactFontManager
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -9,8 +11,19 @@ class SukoonGlanceModule : Module() {
   private val context: Context?
     get() = appContext.reactContext?.applicationContext
 
+  private var quranFont = false
+
   override fun definition() = ModuleDefinition {
     Name("SukoonGlance")
+
+    // AlQalamQuran has one weight. Found as an asset font, a Text that asks for bold is looked
+    // up as fonts/AlQalamQuran_bold.ttf and, there being no such file, drawn in the system's
+    // Arabic font. Registered as a custom font, the same Text gets AlQalamQuran itself, which
+    // Android emboldens (thicker outlines, the same advances). Done before any screen draws.
+    OnCreate { quranFont = registerQuranFont() }
+
+    /** Whether Quran text may ask for bold: AlQalamQuran is registered (see OnCreate). */
+    Function("quranFontRegistered") { quranFont }
 
     /** Store a new payload (JSON) and apply it: notification, alarm, tile. */
     Function("sync") { json: String ->
@@ -32,5 +45,20 @@ class SukoonGlanceModule : Module() {
       val ctx = context ?: return@Function false
       Glance.hasWidgets(ctx)
     }
+  }
+
+  private fun registerQuranFont(): Boolean {
+    val ctx = context ?: return false
+    return try {
+      val font = Typeface.createFromAsset(ctx.assets, "fonts/$QURAN_FONT.ttf")
+      ReactFontManager.getInstance().addCustomFont(QURAN_FONT, font)
+      true
+    } catch (e: RuntimeException) {
+      false
+    }
+  }
+
+  private companion object {
+    const val QURAN_FONT = "AlQalamQuran"
   }
 }

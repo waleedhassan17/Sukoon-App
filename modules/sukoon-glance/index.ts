@@ -35,6 +35,8 @@ interface GlanceNative {
   sync(json: string): boolean;
   clear(): boolean;
   hasWidgets(): boolean;
+  /** AlQalamQuran is registered, so Quran text may be bold (absent before v1.5.2). */
+  quranFontRegistered?(): boolean;
 }
 
 let cached: GlanceNative | null | undefined;

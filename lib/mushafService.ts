@@ -19,6 +19,7 @@
 
 // Relative paths, so build tools (sucrase-node, without the app's @/ alias) can load it too.
 import { tokenizeIndoPak, type QuranToken, type SplitWords } from './indoPak';
+import { JUZ_LIST } from './juzData';
 
 export interface MushafRow {
   t: 's' | 'b' | 'a';
@@ -293,4 +294,51 @@ export function bismillahTokens(): QuranToken[] {
     bismillah = tokenizeIndoPak(first?.w || '').filter((t) => t.kind !== 'ayah');
   }
   return bismillah;
+}
+
+/**
+ * Arabic for a page's header, without marks, as a Mushaf prints it there (البقرة, تلك الرسل,
+ * آل عمران): vowels, marks, stop signs, the Mushaf's own symbols and formatting characters
+ * dropped, and alif wasla written as alif. A madda or hamza written as a mark on its letter
+ * (ا + ٓ) is first joined to it (آ), so it stays.
+ */
+export function headerText(text: string): string {
+  return text
+    .replace(/\u0671/g, '\u0627')
+    .normalize('NFC')
+    .replace(/[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u2060\uFEFF\uE000-\uF8FF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const paraNames = new Map<number, string>();
+
+/**
+ * A para's name, as its page header prints it: its opening words in the Mushaf's own text,
+ * without marks (تلك الرسل). As many words as the para's traditional name has (lib/juzData);
+ * the first para is named after Al-Baqarah's first word, الٓمّٓ, as it is in print.
+ */
+export function paraName(juz: number): string {
+  const hit = paraNames.get(juz);
+  if (hit != null) return hit;
+  const j = JUZ_LIST[juz - 1];
+  if (!j) return '';
+  const [surah, ayah] = juz === 1 ? [2, 1] : [j.startSurah, j.startAyah];
+  const words = j.name.trim().split(/\s+/).length;
+  const tokens = surahAyahs(surah).find((a) => a.n === ayah)?.tokens || [];
+  const name = headerText(
+    tokens
+      .filter((t) => t.kind === 'word')
+      .slice(0, words)
+      // A word written in pieces (دَآ بَّةٍ) is one word in a header.
+      .map((t) => t.text.replace(/ /g, ''))
+      .join(' '),
+  );
+  paraNames.set(juz, name);
+  return name;
+}
+
+/** The surah's name for a page header: the name without سورة and without marks (البقرة). */
+export function surahHeaderName(name: string | undefined): string {
+  return headerText(name || '').replace(/^سورة\s*/, '');
 }
