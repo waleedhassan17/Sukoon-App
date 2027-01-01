@@ -1,6 +1,6 @@
 /**
- * "Sukoon · Daily Ayah": today's verse in Arabic (Uthmani text in AlQalamQuran,
- * the app's own Arabic font), the app's hairline · diamond · hairline ornament, its
+ * "Sukoon · Daily Ayah": today's verse in Arabic (the Indo-Pak text of the
+ * bundled Mushaf in AlQalamQuran, the app's own Arabic font), the app's hairline · diamond · hairline ornament, its
  * translation in the app language (Saheeh International, or Junagarhi in
  * Nastaliq) and, above, the Sukoon mark and the surah:ayah reference. The same
  * verse as the Home card; it turns over at local midnight and needs no
@@ -8,8 +8,8 @@
  *
  * The verse is centred in the room it has, over the hero gradient with a
  * faint rosette in two corners (widgets/art.ts). Type, spacing and the line
- * budget come from lib/widgetView (pure, tested); text that does not fit ends
- * in "…", and a tap opens the reader at the verse.
+ * budget come from lib/widgetView (pure, tested); a verse that does not fit ends
+ * in "…" after a whole word, and a tap opens the reader at the verse.
  */
 
 import React from 'react';
@@ -112,7 +112,7 @@ export function AyahWidget({ c, v, size }: { c: Palette; v: AyahView | null; siz
 
 /** The Daily Ayah widget at `now` for a widget of `info`'s size (dp), light and dark. */
 export function renderAyahWidget(data: WidgetData | null, now: number, info: { width: number; height: number }) {
-  const v = ayahView(data, now, info.height);
+  const v = ayahView(data, now, info.height, info.width);
   const size = { width: info.width, height: info.height };
   return {
     light: <AyahWidget c={LIGHT} v={v} size={size} />,

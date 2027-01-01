@@ -13,7 +13,8 @@ import { formatInstantIn } from '../lib/prayerZone';
 import { i18n, onLocaleChange } from '../lib/i18n';
 import { buildWidgetData, prayerSnapshotFrom, widgetDataFrom } from '../lib/widgetBridge';
 import type { WidgetData } from '../lib/widgetBridge';
-import { AYAH_METRICS, AYAH_URDU_FONT, ayahLines, ayahMetrics, ayahView, countdownSpan, countdownText, widgetView } from '../lib/widgetView';
+import { AYAH_METRICS, AYAH_URDU_FONT, ayahLines, ayahMetrics, ayahView, countdownSpan, countdownText, widgetVerse, widgetView } from '../lib/widgetView';
+import { SIGN_CHARS } from '../lib/indoPak';
 import { dailyAyahs, dayNumber, pickForDate } from '../lib/dailyAyah';
 import { glancePayload, PRAYER_URI, refreshGlanceNow, requestGlanceRefresh } from '../lib/glance';
 
@@ -212,7 +213,7 @@ describe('ayahView — the Daily Ayah widget\'s words', () => {
     const now = new Date(2027, 2, 14, 9, 0).getTime();
     const a = pickForDate(new Date(now), dailyAyahs())!;
     const v = ayahView(widgetDataFrom(null, now, 'en'), now, 110)!;
-    expect([v.arabic, v.translation, v.rtl, v.translationFont]).toEqual([a.arabic, a.en, false, null]);
+    expect([v.arabic, v.translation, v.rtl, v.translationFont]).toEqual([widgetVerse(a, 0, 0, 0), a.en, false, null]);
     expect(v.reference).toBe(`${a.surahName} ${a.surah}:${a.ayah}`);
     expect(v.uri).toBe(`sukoon:///quran/${a.surah}?startAyah=${a.ayah}`);
     expect(v.brand).toBe('Sukoon');
@@ -274,6 +275,51 @@ describe('ayahView — the Daily Ayah widget\'s words', () => {
     expect([view(long, 125).compact, view(long, 260).compact]).toEqual([true, false]);
     expect(ayahMetrics(125).ornament).toBe(false);
     expect(view(long, 260).title).toBe('Daily Ayah');
+  });
+});
+
+describe('widgetVerse — the verse as a widget can write it', () => {
+  const verse = (s: number, a: number) => dailyAyahs().find((x) => x.surah === s && x.ayah === a)!;
+  const words = (text: string) => text.replace(/ …$/, '').split(/ (?!\u2060)/);
+
+  it('its words only: a widget cannot draw the stop signs or the ayah number', () => {
+    for (const a of dailyAyahs()) {
+      const text = widgetVerse(a, 0, 0, 0);
+      for (const ch of text) expect(SIGN_CHARS.includes(ch.codePointAt(0)!)).toBe(false);
+      expect(text).not.toMatch(/[\u0660-\u0669\u06DD\u06F0-\u06F9]/);
+      expect(words(text)).toHaveLength(a.widths.length);
+    }
+    expect(widgetVerse(verse(94, 5), 0, 0, 0)).not.toMatch(/\u06D9/);
+  });
+
+  it('a word written in pieces keeps its pieces on one line (a word joiner after its space)', () => {
+    const pieces = dailyAyahs().map((a) => widgetVerse(a, 0, 0, 0)).filter((t) => t.includes(' \u2060'));
+    expect(pieces.length).toBeGreaterThan(0);
+    for (const t of pieces) expect(t).not.toMatch(/\u2060 |\u2060$/);
+  });
+
+  it('a long verse ends after a whole word, with room for " …", and uses all the room it has', () => {
+    const kursi = verse(2, 255);
+    const all = words(widgetVerse(kursi, 0, 0, 0));
+    for (const [size, width, lines] of [[19, 300, 1], [21, 330, 2], [21, 260, 4]] as const) {
+      const text = widgetVerse(kursi, size, width, lines);
+      expect(text.endsWith(' …')).toBe(true);
+      const k = words(text).length;
+      expect(words(text)).toEqual(all.slice(0, k)); // the first k words, each whole
+      // Set at 90% of the width, the k words and the … take `lines` lines; one word more would not.
+      const room = (0.9 * width) / size;
+      const fill = (ws: number[]) => ws.reduce((acc, w) => {
+        const [n, used] = acc;
+        return n && used + 0.099 + w <= room ? [n, used + 0.099 + w] : [n + 1, w];
+      }, [0, 0])[0];
+      expect(fill([...kursi.widths.slice(0, k), 1.0])).toBeLessThanOrEqual(lines);
+      expect(fill([...kursi.widths.slice(0, k + 1), 1.0])).toBeGreaterThan(lines);
+    }
+  });
+
+  it('a verse that fits is whole, with no …; without widths Android ends it', () => {
+    expect(widgetVerse(verse(94, 5), 25, 330, 2)).toBe(widgetVerse(verse(94, 5), 0, 0, 0));
+    expect(widgetVerse({ ...verse(2, 255), widths: [] }, 19, 300, 1)).toBe(widgetVerse(verse(2, 255), 0, 0, 0));
   });
 });
 

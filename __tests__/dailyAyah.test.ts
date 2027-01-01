@@ -16,6 +16,8 @@ import {
   todaysAyah,
 } from '../lib/dailyAyah';
 import type { DailyAyahFile } from '../lib/dailyAyah';
+import { tokenizeIndoPak } from '../lib/indoPak';
+import { ayahQuote, splitWordSet } from '../lib/mushafService';
 
 // Ayahs per surah (Hafs, 6236 in all).
 const AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
@@ -109,11 +111,32 @@ describe('the bundled list', () => {
   });
 
   it('names its sources and has a review field (filled in before release)', () => {
-    expect(file.source.arabic).toMatch(/quran\.com/);
+    expect(file.source.arabic).toMatch(/bundled Indo-Pak Mushaf.*quran\.com text_indopak/);
     expect(file.source.english).toMatch(/english_saheeh/);
     expect(file.source.urdu).toMatch(/urdu_junagarhi/);
     expect(file.review).toHaveProperty('by');
     expect(file.review).toHaveProperty('at');
+  });
+
+  it('the Arabic is the bundled Mushaf\'s ayah, as a quote (signs kept, no rukūʿ or hizb mark)', () => {
+    for (const a of file.ayahs) {
+      expect([`${a.surah}:${a.ayah}`, a.arabic]).toEqual([`${a.surah}:${a.ayah}`, ayahQuote(a.surah, a.ayah)]);
+      expect(a.arabic).not.toMatch(/[\uE022\u06DE]/);
+    }
+    expect(file.ayahs.find((a) => a.surah === 94 && a.ayah === 5)!.arabic).toMatch(/ \u06D9$/); // ۙ, as printed
+  });
+
+  it('carries each word\'s width for the widget, one per word, in em', () => {
+    for (const a of file.ayahs) {
+      const words = tokenizeIndoPak(a.arabic, splitWordSet()).filter((t) => t.kind === 'word');
+      expect([`${a.surah}:${a.ayah}`, a.widths.length]).toEqual([`${a.surah}:${a.ayah}`, words.length]);
+      for (const w of a.widths) expect(w > 0.1 && w < 6).toBe(true);
+    }
+  });
+
+  it('kept the owner\'s approval through the change of script, and says so', () => {
+    expect(file.review.by).toBeTruthy();
+    expect(file.review.note).toMatch(/text_uthmani.*Indo-Pak.*same letters, verses and translations/);
   });
 
   it('todaysAyah picks from the bundled list', () => {

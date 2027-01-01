@@ -65,6 +65,11 @@ interface InlineOptions {
   keyPrefix?: string;
   /** A background behind the boxes too, matching the Text's own (`lineHeight` = the Text's). */
   highlight?: { color: string; lineHeight: number };
+  /**
+   * Spaces between words: 1, or 2 on a share card, where AlQalamQuran's narrow space (0.1 em)
+   * runs the words together at its size. A word written in pieces keeps its one.
+   */
+  space?: number;
 }
 
 /** AlQalamQuran's ascent + descent, in em: the line box before line height adds leading. */
@@ -79,15 +84,17 @@ const LINE_EM = 1.721;
 function Box({
   width,
   fs,
+  space,
   highlight,
   children,
 }: {
   width: number;
   fs: number;
+  space: number;
   highlight?: InlineOptions['highlight'];
   children: React.ReactNode;
 }) {
-  const gap = M.space * fs;
+  const gap = M.space * fs * space;
   return (
     <View style={{ width: width + gap, height: ASCENT * fs }}>
       {highlight ? (
@@ -117,10 +124,12 @@ export function quranInline(tokens: QuranToken[], o: InlineOptions): React.React
   const units = lineUnits(all);
   const out: React.ReactNode[] = [];
   const signStyle: TextStyle = { fontFamily: QURAN_FONT, color: o.color, writingDirection: 'rtl' };
+  const space = Math.max(1, Math.round(o.space ?? 1));
+  const between = ' '.repeat(space);
   let words = '';
   units.forEach((u, i) => {
     if (u.kind === 'word') {
-      words += (i ? ' ' : '') + u.text.replace(/ /g, IN_WORD);
+      words += (i ? between : '') + u.text.replace(/ /g, IN_WORD);
       return;
     }
     words += i ? GLUE : '';
@@ -129,14 +138,14 @@ export function quranInline(tokens: QuranToken[], o: InlineOptions): React.React
     const key = `${o.keyPrefix || ''}${i}`;
     if (u.kind === 'sign') {
       out.push(
-        <Box key={key} width={signInkWidth(u.text) * fs} fs={fs} highlight={o.highlight}>
+        <Box key={key} width={signInkWidth(u.text) * fs} fs={fs} space={space} highlight={o.highlight}>
           <Sign text={u.text} fs={fs} style={signStyle} lift={0} centre={(signInkWidth(u.text) * fs) / 2} />
         </Box>,
       );
     } else {
       const w = Math.max(M.marker, u.sign ? signInkWidth(u.sign) : 0) * fs;
       out.push(
-        <Box key={key} width={w} fs={fs} highlight={o.highlight}>
+        <Box key={key} width={w} fs={fs} space={space} highlight={o.highlight}>
           <AyahOrnament n={u.n} fs={fs} color={o.markerColor} centre={w / 2} />
           {u.sign ? <Sign text={u.sign} fs={fs} style={signStyle} lift={1} centre={w / 2} /> : null}
         </Box>,

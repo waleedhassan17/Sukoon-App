@@ -54,9 +54,12 @@ export function slugify(s: string, max = 60): string {
     .replace(/-+$/g, '');
 }
 
-/** Arabic letter count without harakat / Quranic marks / tatweel — what drives line count. */
+/**
+ * Arabic letter count without harakat / Quranic marks / tatweel / the Indo-Pak text's own
+ * signs (U+E000-F8FF: the rukūʿ ع, ز, قف…) — what drives line count.
+ */
 export function arabicLength(s: string): number {
-  return clean(String(s ?? '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')).length;
+  return clean(String(s ?? '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uE000-\uF8FF]/g, '')).length;
 }
 
 /** Spaces before a Quranic pause mark (U+06D6–U+06ED) stay single so the mark hugs its word. */

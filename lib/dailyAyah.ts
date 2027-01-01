@@ -3,8 +3,9 @@
  * home-screen widget, and fully offline.
  *
  * The verses live in assets/content/daily-ayahs.json, built by
- * tools/build-daily-ayahs.ts from tools/daily-ayah-refs.txt. The text is
- * fetched verbatim from the reader's own sources, never typed by hand.
+ * tools/build-daily-ayahs.ts from tools/daily-ayah-refs.txt. The text comes
+ * verbatim from the reader's own sources (the Arabic from the bundled Indo-Pak
+ * Mushaf), never typed by hand.
  *
  * The pick depends only on the device's local calendar day, so the verse is
  * the same from 00:00 to 23:59 and turns over at local midnight.
@@ -20,12 +21,17 @@ export interface DailyAyah {
   en: string;
   /** Muhammad Junagarhi. */
   ur: string;
+  /**
+   * The advance of each word of `arabic` in AlQalamQuran, in em (its words as lib/indoPak
+   * tokenizes them, a word written in pieces as one): the widget's line budget.
+   */
+  widths: number[];
 }
 
 export interface DailyAyahFile {
   source: { arabic: string; english: string; urdu: string; names: string };
   /** Scholar sign-off; null until reviewed. A release gate, not a runtime check. */
-  review: { by: string | null; at: string | null };
+  review: { by: string | null; at: string | null; note?: string };
   ayahs: DailyAyah[];
 }
 

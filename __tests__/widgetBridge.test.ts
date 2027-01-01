@@ -134,13 +134,24 @@ describe('the verse', () => {
   });
 
   it('ayahAt keeps the stored verse during its day and re-picks after midnight', () => {
-    const fake: DailyAyah = { surah: 1, ayah: 1, surahName: 'x', arabic: 'ا', en: 'e', ur: 'ا' };
+    const fake: DailyAyah = { surah: 1, ayah: 1, surahName: 'x', arabic: 'ا', en: 'e', ur: 'ا', widths: [] };
     const evening = new Date(2027, 2, 14, 23, 0).getTime();
     const d: WidgetData = { ...widgetDataFrom(null, evening, 'en'), ayah: fake };
     expect(ayahAt(d, evening)).toBe(fake);
     const nextMorning = new Date(2027, 2, 15, 0, 5).getTime();
     expect(ayahAt(d, nextMorning)).toEqual(pickForDate(new Date(nextMorning), list));
     expect(ayahAt(null, nextMorning)).toEqual(pickForDate(new Date(nextMorning), list));
+  });
+
+  it('a verse stored by an older version shows in the bundled text (Indo-Pak, with widths)', () => {
+    const today = list[7];
+    const old = { ...today, arabic: 'ٱلْقَدِيمُ', widths: [] };
+    const evening = new Date(2027, 2, 14, 23, 0).getTime();
+    const d: WidgetData = { ...widgetDataFrom(null, evening, 'en'), ayah: old };
+    expect(ayahAt(d, evening)).toBe(today);
+    const stored = parseWidgetData(JSON.stringify({ ...d, ayah: { ...old, widths: undefined } }))!;
+    expect(stored.ayah!.widths).toEqual([]);
+    expect(ayahAt(stored, evening)).toBe(today);
   });
 });
 

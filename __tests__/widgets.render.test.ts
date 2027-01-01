@@ -248,13 +248,16 @@ describe('Daily Ayah widget', () => {
     expect(t).toMatchSnapshot();
   });
 
-  it('long verse (Ayat al-Kursi), English: trimmed with … to the line budget', () => {
+  it('long verse (Ayat al-Kursi), English: ends after a whole word with … at the line budget', () => {
     const [, , arabic, translation] = texts(tree('DailyAyah', withVerse(2, 255, 'en'), AYAH));
     expect([arabic.maxLines, arabic.truncate, translation.maxLines, translation.truncate]).toEqual([2, 'END', 5, 'END']);
     expect(arabic.fontSize).toBe(AYAH_METRICS.regular.arabic.size);
     const short = tree('DailyAyah', withVerse(2, 255, 'en'), AYAH_SHORT);
     const [, , a1, t1] = texts(short);
     expect([a1.maxLines, t1.maxLines]).toEqual([1, 2]);
+    // Cut by the line budget after a whole word, not by Android inside one.
+    expect(a1.text.endsWith(' …')).toBe(true);
+    expect(arabic.text.endsWith(' …')).toBe(true);
     expect(all(short, 'SvgWidget')).toHaveLength(2); // the backdrop and the mark; no ornament when this short
     expect(short).toMatchSnapshot();
   });

@@ -13,6 +13,9 @@ import { prayerNameKey } from './prayerFormat';
 import { formatInstantIn } from './prayerZone';
 import { columnClock } from './timetable';
 import { ayahDeepLink, ayahReference } from './dailyAyah';
+import type { DailyAyah } from './dailyAyah';
+import { tokenizeIndoPak } from './indoPak';
+import { splitWordSet } from './mushafService';
 import { prayerArabicName } from '@/components/prayer/prayerStyle';
 import { ayahAt, glanceAt } from './widgetBridge';
 import type { WidgetData } from './widgetBridge';
@@ -194,6 +197,60 @@ export function ayahLines(height: number, urdu: boolean, short = false): { arabi
   return { arabic, translation };
 }
 
+/** AlQalamQuran's space, in em (assets/mushaf/metrics.json `space`). */
+const SPACE_EM = 0.099;
+
+/**
+ * The share of a line the budget fills: Android breaks the lines itself (and balances them),
+ * so a verse counted to fit at 90% of the width fits at 100% too.
+ */
+const LINE_FILL = 0.9;
+
+/** Room for the " …" that ends a cut verse (the font has no …, so the system font draws it), in em. */
+const ELLIPSIS_EM = 1.0;
+
+/**
+ * A space inside a word written in pieces (ذٰ لِكَ) carries U+2060 WORD JOINER, which draws
+ * nothing and lets no line break beside it, so the word stays on one line (as in the reader).
+ */
+const IN_WORD = ' \u2060';
+
+/** Lines `widths` (em, with a space between) fill at `room` em a line, as words are set. */
+function linesFilled(widths: readonly number[], room: number): number {
+  let lines = 0;
+  let used = 0;
+  for (const w of widths) {
+    if (lines && used + SPACE_EM + w <= room) {
+      used += SPACE_EM + w;
+    } else {
+      lines++;
+      used = w;
+    }
+  }
+  return lines;
+}
+
+/**
+ * The verse as the widget writes it: plain text, so its words alone (the stop signs and the
+ * ayah number need the boxes QuranText draws them in, which a widget cannot), with a word
+ * written in pieces kept on one line. When the words take more than `lines` lines of `width`
+ * dp at `size` dp, the verse ends after the last whole word that leaves room for " …", never
+ * inside a word (a cut word is not a word of the Quran). Without widths (a snapshot written
+ * before they existed) the whole verse is given, and Android ends it.
+ */
+export function widgetVerse(a: Pick<DailyAyah, 'arabic' | 'widths'>, size: number, width: number, lines: number): string {
+  const words = tokenizeIndoPak(a.arabic, splitWordSet())
+    .filter((t) => t.kind === 'word')
+    .map((t) => t.text.trim().replace(/ /g, IN_WORD));
+  const widths = a.widths || [];
+  if (widths.length !== words.length || !(width > 0) || !(size > 0)) return words.join(' ');
+  const room = (width * LINE_FILL) / size;
+  if (linesFilled(widths, room) <= lines) return words.join(' ');
+  let k = words.length - 1;
+  while (k > 1 && linesFilled([...widths.slice(0, k), ELLIPSIS_EM], room) > lines) k--;
+  return `${words.slice(0, k).join(' ')} …`;
+}
+
 export interface AyahView {
   arabic: string;
   /** In the app language: Saheeh International or Muhammad Junagarhi. */
@@ -215,17 +272,23 @@ export interface AyahView {
   a11y: string;
 }
 
-/** What the Daily Ayah widget says at `now` in a widget `height` dp tall. Null only if the bundled list is empty. */
-export function ayahView(d: WidgetData | null, now: number, height: number): AyahView | null {
+/**
+ * What the Daily Ayah widget says at `now` in a widget `width` × `height` dp. Null only if the
+ * bundled list is empty.
+ */
+export function ayahView(d: WidgetData | null, now: number, height: number, width = 0): AyahView | null {
   const a = ayahAt(d, now);
   if (!a) return null;
   const urdu = i18n.getLocale() === 'ur';
   const translation = urdu ? a.ur : a.en;
   const reference = ayahReference(a);
-  const short = a.arabic.length <= SHORT_VERSE;
+  const whole = widgetVerse(a, 0, 0, 0);
+  const short = whole.length <= SHORT_VERSE;
   const m = ayahMetrics(height);
+  const arabicType = short ? m.arabicLarge : m.arabic;
+  const lines = ayahLines(height, urdu, short);
   return {
-    arabic: a.arabic,
+    arabic: width > 0 ? widgetVerse(a, arabicType.size, width - 2 * m.padH, lines.arabic) : whole,
     translation,
     reference,
     brand: t('glance.ayah.brand'),
@@ -233,8 +296,8 @@ export function ayahView(d: WidgetData | null, now: number, height: number): Aya
     rtl: i18n.isRTL(),
     compact: height < AYAH_COMPACT_BELOW,
     translationFont: urdu ? AYAH_URDU_FONT : null,
-    arabicType: short ? m.arabicLarge : m.arabic,
-    lines: ayahLines(height, urdu, short),
+    arabicType,
+    lines,
     uri: ayahDeepLink(a),
     a11y: `${t('glance.ayah.a11y')}, ${reference}. ${translation}`,
   };

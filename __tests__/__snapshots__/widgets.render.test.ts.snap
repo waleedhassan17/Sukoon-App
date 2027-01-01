@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
-exports[`Daily Ayah widget long verse (Ayat al-Kursi), English: trimmed with … to the line budget 1`] = `
+exports[`Daily Ayah widget long verse (Ayat al-Kursi), English: ends after a whole word with … at the line budget 1`] = `
 {
   "children": [
     {
@@ -94,7 +94,7 @@ exports[`Daily Ayah widget long verse (Ayat al-Kursi), English: trimmed with …
                 "fontSize": 19,
                 "lineHeight": 34,
                 "maxLines": 1,
-                "text": "ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَّهُ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُٓ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+                "text": "اللّٰهُ لَاۤ اِلٰهَ اِلَّا هُوَ الْحَـىُّ الْقَيُّوْمُ لَا تَاْخُذُهٗ سِنَةٌ وَّلَا نَوْمٌ …",
                 "textAlign": "center",
                 "truncate": "END",
                 "width": "match_parent",
@@ -269,7 +269,7 @@ exports[`Daily Ayah widget long verse, Urdu 1`] = `
                 "fontSize": 21,
                 "lineHeight": 38,
                 "maxLines": 2,
-                "text": "ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ لَّهُ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُٓ إِلَّا بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِٓ إِلَّا بِمَا شَآءَ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ وَلَا يَـُٔودُهُ حِفْظُهُمَا وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ",
+                "text": "اللّٰهُ لَاۤ اِلٰهَ اِلَّا هُوَ الْحَـىُّ الْقَيُّوْمُ لَا تَاْخُذُهٗ سِنَةٌ وَّلَا نَوْمٌ لَهٗ مَا فِى السَّمٰوٰتِ وَمَا فِى الْاَرْضِ مَنْ ذَا …",
                 "textAlign": "center",
                 "truncate": "END",
                 "width": "match_parent",
@@ -451,7 +451,7 @@ exports[`Daily Ayah widget short verse (94:5), English: mark and reference, the 
                 "fontSize": 25,
                 "lineHeight": 44,
                 "maxLines": 2,
-                "text": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+                "text": "فَاِنَّ مَعَ الْعُسْرِ يُسْرًا",
                 "textAlign": "center",
                 "truncate": "END",
                 "width": "match_parent",
@@ -631,7 +631,7 @@ exports[`Daily Ayah widget short verse, Urdu: Junagarhi in Nastaliq, the mark an
                 "fontSize": 25,
                 "lineHeight": 44,
                 "maxLines": 2,
-                "text": "فَإِنَّ مَعَ ٱلْعُسْرِ يُسْرًا",
+                "text": "فَاِنَّ مَعَ الْعُسْرِ يُسْرًا",
                 "textAlign": "center",
                 "truncate": "END",
                 "width": "match_parent",

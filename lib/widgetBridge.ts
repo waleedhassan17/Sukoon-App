@@ -119,7 +119,8 @@ function parsePrayer(o: any): PrayerSnapshot | null {
 function parseAyah(o: any): DailyAyah | null {
   if (!o || !Number.isInteger(o.surah) || !Number.isInteger(o.ayah)) return null;
   for (const k of ['surahName', 'arabic', 'en', 'ur']) if (typeof o[k] !== 'string') return null;
-  return { surah: o.surah, ayah: o.ayah, surahName: o.surahName, arabic: o.arabic, en: o.en, ur: o.ur };
+  const widths = Array.isArray(o.widths) && o.widths.every(Number.isFinite) ? o.widths : [];
+  return { surah: o.surah, ayah: o.ayah, surahName: o.surahName, arabic: o.arabic, en: o.en, ur: o.ur, widths };
 }
 
 /**
@@ -180,7 +181,12 @@ export function glanceAt(p: PrayerSnapshot | null | undefined, now: number): Gla
 /** The verse for `now`'s local day: the stored one if it is still that day, else a fresh pick. */
 export function ayahAt(d: WidgetData | null, now: number, list: readonly DailyAyah[] = dailyAyahs()): DailyAyah | null {
   const today = new Date(now);
-  if (d?.ayah && d.ayahDay === dayNumber(today)) return d.ayah;
+  if (d?.ayah && d.ayahDay === dayNumber(today)) {
+    // The snapshot says which verse is today's; its words come from the bundled list, so a
+    // snapshot written by an older version (the Uthmani text, no widths) shows the current text.
+    const { surah, ayah } = d.ayah;
+    return list.find((a) => a.surah === surah && a.ayah === ayah) ?? d.ayah;
+  }
   return pickForDate(today, list);
 }
 

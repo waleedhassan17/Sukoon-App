@@ -37,6 +37,7 @@ import {
   cardTypeScale,
   widenArabicSpaces,
 } from '@/lib/shareCard';
+import { quranInline, quranTokens } from '@/components/quran/QuranText';
 
 const SERIF = Platform.select({
   ios: 'Georgia',
@@ -117,7 +118,16 @@ const ShareCard = forwardRef<View, ShareCardProps>(function ShareCard(
               { fontSize: s(type.arabic), lineHeight: s(type.arabicLine), color: th.arabic },
             ]}
           >
-            {widenArabicSpaces(content.arabic)}
+            {content.kind === 'ayah'
+              ? // The Mushaf's text: its stop signs in boxes of their own, as the reader draws
+                // them (as plain text Android would set each one on the next word).
+                quranInline(quranTokens(content.arabic), {
+                  fontSize: s(type.arabic),
+                  color: th.arabic,
+                  markerColor: th.accent,
+                  space: 2,
+                })
+              : widenArabicSpaces(content.arabic)}
           </Text>
         )}
 

@@ -8,7 +8,8 @@ import * as path from 'path';
 import { ayahQuote, ayahSkeleton, mushafQuote, surahAyahs, tokensText } from '../lib/mushafService';
 import { verseArabic } from '../lib/emotionService';
 import { withMushafText, type SavedVerse } from '../contexts/SavedVersesContext';
-import { quranTokens } from '../components/quran/QuranText';
+import { arabicLength } from '../lib/shareCard';
+import { quranInline, quranTokens } from '../components/quran/QuranText';
 
 const fatihaUthmani = require('./fixtures/fatiha-uthmani.json') as {
   verses: { verse_key: string; text_uthmani: string }[];
@@ -110,5 +111,21 @@ describe('bookmarks saved in another spelling', () => {
     const src = read('contexts/SavedVersesContext.tsx');
     expect(src).toMatch(/InteractionManager\.runAfterInteractions\(\(\) => \{\s*const quoted = withMushafText\(latest\.current\)/);
     expect(src).toMatch(/if \(text === TEXT_VERSION\) return;/);
+  });
+});
+
+describe('the share card', () => {
+  it('draws an Ayah through quranInline, its signs in boxes, two spaces between words', () => {
+    const src = read('components/share/ShareCard.tsx');
+    expect(src).toMatch(/content\.kind === 'ayah'[\s\S]*?quranInline\(quranTokens\(content\.arabic\), \{[\s\S]*?space: 2,/);
+    const kids = quranInline(quranTokens(ayahQuote(94, 5)!), { fontSize: 20, color: '#000', markerColor: '#000', space: 2 });
+    expect(typeof kids[0]).toBe('string');
+    expect(kids[0] as string).toMatch(/^\S+ {2}\S+ {2}\S+ {2}\S+\u00A0$/); // four words, glued to the ۙ box
+    expect(kids).toHaveLength(3);
+    expect(kids[2]).toBe('\u2060'); // the box is not the Text's last character
+  });
+
+  it('sizes the Arabic by its letters, not the Indo-Pak text\'s own signs', () => {
+    expect(arabicLength('\u0628\u0628 \uE022')).toBe(arabicLength('\u0628\u0628'));
   });
 });
