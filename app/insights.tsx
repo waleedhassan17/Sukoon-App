@@ -29,7 +29,6 @@ import { ListenStats } from '@/lib/audiobooks/stats';
 import { ListenStatsSummary } from '@/lib/audiobooks/types';
 import { t } from '@/lib/i18n';
 import QuranText from '@/components/quran/QuranText';
-import { quranBoldStyle } from '@/lib/quranBold';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -152,7 +151,7 @@ function QuoteCard() {
       style={[st.quoteCard, { shadowColor: theme.shadowColor }]}
     >
       <Ionicons name="chatbox-ellipses-outline" size={24} color={theme.textOnDarkMuted} style={{ marginBottom: 8 }} />
-      <QuranText text={quote.arabic} fontSize={18} lineHeight={32} color="#fff" markerColor="#fff" style={[st.quoteArabic, quranBoldStyle()]} />
+      <QuranText text={quote.arabic} fontSize={18} lineHeight={32} color="#fff" markerColor="#fff" style={st.quoteArabic} bold />
       <Text style={st.quoteEnglish}>{quote.english}</Text>
       <Text style={[st.quoteRef, { color: theme.textOnDarkMuted }]}>— {quote.ref}</Text>
     </LinearGradient>

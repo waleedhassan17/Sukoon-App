@@ -40,7 +40,7 @@ import { t } from '@/lib/i18n';
 import { BRAND } from '@/constants/theme';
 import { withAlpha } from '@/lib/color';
 import QuranText, { quranFontScale, quranInline, quranTokens } from '@/components/quran/QuranText';
-import { bismillahTokens, tokensText } from '@/lib/mushafService';
+import { ayahQuote, bismillahTokens, tokensText } from '@/lib/mushafService';
 import { quranBoldStyle } from '@/lib/quranBold';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -76,6 +76,14 @@ const LAYOUT_ANIM = {
 };
 
 /* ─── Helpers ─── */
+/**
+ * An ayah as it is shared or saved: the Mushaf's words and signs, without the rukūʿ ع and hizb
+ * ۞ the page shows around it (lib/mushafService ayahQuote); the reader's text otherwise.
+ */
+function quoteText(surah: number, ay: Ayah): string {
+  return ayahQuote(surah, ay.numberInSurah) || ay.text;
+}
+
 function formatMs(ms: number): string {
   if (!ms || ms < 0) return '0:00';
   const t = Math.floor(ms / 1000);
@@ -341,6 +349,7 @@ const PageFrame = React.memo(function PageFrame({
                     ayah: ay.numberInSurah,
                     keyPrefix: `${ay.numberInSurah}-`,
                     highlight: sel ? { color: selBg, lineHeight: flowLine } : undefined,
+                    bold: playing,
                   })}
                   {' '}
                 </Text>
@@ -362,7 +371,7 @@ const PageFrame = React.memo(function PageFrame({
               <TouchableOpacity style={[s.pageActBtn, { backgroundColor: `${theme.accentWarm}12` }]} onPress={() => onBookmark(ayahs[selected])} activeOpacity={0.7}>
                 <Ionicons name={isVerseSaved(surahNumber, ayahs[selected].numberInSurah) ? 'bookmark' : 'bookmark-outline'} size={14} color={isVerseSaved(surahNumber, ayahs[selected].numberInSurah) ? theme.accentWarm : theme.textTertiary} />
               </TouchableOpacity>
-              <TouchableOpacity style={[s.pageActBtn, { backgroundColor: theme.surfaceMuted }]} onPress={() => shareAyah({ surahName, surahNumber, ayahNumber: ayahs[selected].numberInSurah, arabic: ayahs[selected].text, english: ayahs[selected].translation, urdu: ayahs[selected].urduTranslation })} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={t('share.a11y.shareAyah')}>
+              <TouchableOpacity style={[s.pageActBtn, { backgroundColor: theme.surfaceMuted }]} onPress={() => shareAyah({ surahName, surahNumber, ayahNumber: ayahs[selected].numberInSurah, arabic: quoteText(surahNumber, ayahs[selected]), english: ayahs[selected].translation, urdu: ayahs[selected].urduTranslation })} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={t('share.a11y.shareAyah')}>
                 <Ionicons name="share-outline" size={14} color={theme.textTertiary} />
               </TouchableOpacity>
               <TouchableOpacity style={[s.pageActBtn, { backgroundColor: theme.surfaceMuted }]} onPress={() => setSelected(null)} activeOpacity={0.7}>
@@ -478,7 +487,8 @@ const VerseCard = React.memo(function VerseCard({
           lineHeight={sizes.arabicLine}
           color={theme.arabicText}
           markerColor={theme.primaryMuted}
-          style={[s.vArabic, isPlaying && quranBoldStyle()]}
+          style={s.vArabic}
+          bold={isPlaying}
         />
         {hasTrans && (
           <View style={s.vTransWrap}>
@@ -1334,7 +1344,7 @@ export default function SurahScreen() {
   const toggleBookmark = useCallback((ay: Ayah) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     if (isVerseSaved(surahNumber, ay.numberInSurah)) removeVerse(surahNumber, ay.numberInSurah);
-    else saveVerse({ surah: surahNumber, surahName: meta?.englishName, ayah: ay.numberInSurah, arabic: ay.text, english: ay.translation || '', urdu: ay.urduTranslation });
+    else saveVerse({ surah: surahNumber, surahName: meta?.englishName, ayah: ay.numberInSurah, arabic: quoteText(surahNumber, ay), english: ay.translation || '', urdu: ay.urduTranslation });
   }, [surahNumber, meta, isVerseSaved, saveVerse, removeVerse]);
 
   // Share verse as an image card. The card follows the translation the reader
@@ -1346,7 +1356,7 @@ export default function SurahScreen() {
       surahName: meta?.englishName,
       surahNumber,
       ayahNumber: displayNumber,
-      arabic: ay.text,
+      arabic: quoteText(surahNumber, ay),
       english: ay.translation,
       urdu: ay.urduTranslation,
       preferredLang: showUrdu && !showEnglish ? 'urdu' : showEnglish && !showUrdu ? 'english' : null,

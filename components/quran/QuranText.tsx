@@ -13,6 +13,7 @@ import React from 'react';
 import { PixelRatio, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { tokenizeIndoPak, type QuranToken } from '@/lib/indoPak';
 import { splitWordSet } from '@/lib/mushafService';
+import { quranBoldStyle, quranBoldWeight } from '@/lib/quranBold';
 import { ASCENT, AyahOrnament, lineUnits, QURAN_FONT, Sign, signInkWidth } from '@/components/quran/QuranLine';
 import metricsJson from '@/assets/mushaf/metrics.json';
 
@@ -70,6 +71,11 @@ interface InlineOptions {
    * runs the words together at its size. A word written in pieces keeps its one.
    */
   space?: number;
+  /**
+   * The print's heavy strokes for the boxes too (the playing ayah, a quote in bold): the signs
+   * and the ayah number's ornament drawn emboldened like the words around them (lib/quranBold).
+   */
+  bold?: boolean;
 }
 
 /** AlQalamQuran's ascent + descent, in em: the line box before line height adds leading. */
@@ -123,7 +129,12 @@ export function quranInline(tokens: QuranToken[], o: InlineOptions): React.React
   const all: QuranToken[] = o.ayah ? [...tokens, { kind: 'ayah', n: o.ayah, text: '' }] : tokens;
   const units = lineUnits(all);
   const out: React.ReactNode[] = [];
-  const signStyle: TextStyle = { fontFamily: QURAN_FONT, color: o.color, writingDirection: 'rtl' };
+  const signStyle: TextStyle = {
+    fontFamily: QURAN_FONT,
+    color: o.color,
+    writingDirection: 'rtl',
+    fontWeight: o.bold ? quranBoldWeight() : undefined,
+  };
   const space = Math.max(1, Math.round(o.space ?? 1));
   const between = ' '.repeat(space);
   let words = '';
@@ -146,7 +157,7 @@ export function quranInline(tokens: QuranToken[], o: InlineOptions): React.React
       const w = Math.max(M.marker, u.sign ? signInkWidth(u.sign) : 0) * fs;
       out.push(
         <Box key={key} width={w} fs={fs} space={space} highlight={o.highlight}>
-          <AyahOrnament n={u.n} fs={fs} color={o.markerColor} centre={w / 2} />
+          <AyahOrnament n={u.n} fs={fs} color={o.markerColor} centre={w / 2} bold={o.bold} />
           {u.sign ? <Sign text={u.sign} fs={fs} style={signStyle} lift={1} centre={w / 2} /> : null}
         </Box>,
       );
@@ -166,6 +177,8 @@ interface Props {
   ayah?: number;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  /** In the print's heavy strokes, words, signs and ayah number alike (lib/quranBold). */
+  bold?: boolean;
 }
 
 /**
@@ -182,7 +195,7 @@ export function quranFontScale(): number {
  * its words (in a centring parent) can come out a fraction of a pixel short, and its last box,
  * a stop sign ending the verse, then drops alone onto a line below.
  */
-export default function QuranText({ text, fontSize: size, lineHeight: line, color, markerColor, ayah, style, numberOfLines }: Props) {
+export default function QuranText({ text, fontSize: size, lineHeight: line, color, markerColor, ayah, style, numberOfLines, bold }: Props) {
   const scale = quranFontScale();
   const fontSize = size * scale;
   const lineHeight = line * scale;
@@ -195,9 +208,10 @@ export default function QuranText({ text, fontSize: size, lineHeight: line, colo
         style,
         // The size the boxes are drawn for always wins over a style's.
         { fontFamily: QURAN_FONT, fontSize, lineHeight },
+        bold && quranBoldStyle(),
       ]}
     >
-      {quranInline(quranTokens(text), { fontSize, color, markerColor, ayah })}
+      {quranInline(quranTokens(text), { fontSize, color, markerColor, ayah, bold })}
     </Text>
   );
 }

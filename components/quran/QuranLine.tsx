@@ -20,7 +20,7 @@
 import React from 'react';
 import { Text, View, type TextStyle } from 'react-native';
 import type { QuranToken } from '@/lib/indoPak';
-import { urduDigits } from '@/lib/indoPak';
+import { SIGN_CHARS, urduDigits } from '@/lib/indoPak';
 import { quranBoldWeight } from '@/lib/quranBold';
 import metricsJson from '@/assets/mushaf/metrics.json';
 
@@ -50,6 +50,7 @@ const ORNAMENT_CENTRE = 0.3;
 const ORNAMENT_INK_MID = 0.206; // U+06DD ink centre above its baseline (em of its size)
 const DIGIT_INK_MID = 0.23; // Urdu digits' ink centre above the baseline
 const STACK_GAP = 0.05; // between signs written together, stacked
+const SIGN_SET = new Set(SIGN_CHARS);
 /** Room kept around a clipped sign's letter (the stray contour is 0.18 em away). */
 const CLIP_MARGIN = 0.03;
 const CLIPPED = new Set(M.clip || []);
@@ -261,7 +262,13 @@ export function Sign({
 }) {
   const k = M.signScale;
   const ss = fs * k; // the signs' font size
-  const chars = [...text];
+  // A mark written on a sign (ؔ on the قف of 12:108) goes above it, as printed: the stack is
+  // drawn the first on top.
+  const chars: string[] = [];
+  for (const ch of text) {
+    if (chars.length && !SIGN_SET.has(ch.codePointAt(0)!)) chars.splice(chars.length - 1, 0, ch);
+    else chars.push(ch);
+  }
   // Above an ornament: the lowest sign's ink starts just over the ornament's top.
   const ornamentTop = ORNAMENT_CENTRE + (ORNAMENT * 0.454) / 2 + STACK_GAP;
   let floor = lift ? ornamentTop : -Infinity; // the next sign's ink must start above this
