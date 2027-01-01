@@ -43,6 +43,7 @@ describe('page header', () => {
       expect(headerText(paraWords(j)).replace(/ (?=[^ ]*$)/, (m) => (j === 12 ? '' : m))).toBe(paraName(j));
       expect(paraWords(j)).toMatch(/[\u064B-\u0652]/); // with its vowels
     }
+    expect(read('app/quran/parahs.tsx')).toContain('paraWords(item.number)');
     expect(paraName(28)).toBe('قد سمع الله');
     for (const j of JUZ_LIST) {
       const name = paraName(j.number);
@@ -67,15 +68,16 @@ describe('page header', () => {
     expect(headerText('تِلۡكَ الرُّسُلُ​ؕ')).toBe('تلك الرسل');
   });
 
-  it('puts the para on the left, the page number in the middle and the surah on the right', () => {
+  it('puts the surahs on the left, the page number in the middle and the para on the right', () => {
+    // As both printed editions set every page (Taj 16-line p39: البقرة ٢ · ٣٩ · تلك الرسل ٣).
     const src = read('app/quran/mushaf.tsx');
     const header = src.slice(src.indexOf('<View style={styles.printHeader}>'), src.indexOf('</View>', src.indexOf('styles.printHeader}>')));
-    const para = header.indexOf('paraName(juz)');
+    const surah = header.indexOf('{surahLabel}');
     const page = header.indexOf('urduDigits(pageNumber)');
-    const surah = header.indexOf('urduDigits(surahNum)');
-    expect(para).toBeGreaterThan(-1);
-    expect(page).toBeGreaterThan(para);
-    expect(surah).toBeGreaterThan(page);
+    const para = header.indexOf('{paraLabel}');
+    expect(surah).toBeGreaterThan(-1);
+    expect(page).toBeGreaterThan(surah);
+    expect(para).toBeGreaterThan(page);
     expect(src).toMatch(/printHeader: \{[^}]*direction: 'ltr'/);
   });
 
@@ -85,6 +87,7 @@ describe('page header', () => {
     expect(first[0]).toEqual({ kind: 'sign', text: '\u06DE' }); // quran.com's text opens para 3 with it
     expect(printedLine(first).some((t) => t.text.includes('\u06DE'))).toBe(false);
     expect(printedLine(first).length).toBe(first.length - 1);
+    expect(read('app/quran/mushaf.tsx')).toContain('tokens={printedLine(tokens)}');
     const metrics = JSON.parse(read('assets/mushaf/metrics.json'));
     expect(metrics.signs['\u06DE']).toHaveLength(5);
   });
@@ -141,11 +144,12 @@ describe('bold Quran text', () => {
     });
   const sources = ['app', 'components'].flatMap(walk);
 
+  // 600 and up: the system font before AlQalamQuran is registered, emboldened after it.
   it('never asks for 700 in AlQalamQuran directly (Android would draw the system font)', () => {
     const offenders: string[] = [];
     for (const f of sources) {
       for (const style of read(f).match(/\{[^{}]*\}/g) || []) {
-        if (/AlQalamQuran|QURAN_FONT/.test(style) && /fontWeight: '(700|800|900|bold)'/.test(style)) offenders.push(`${f}: ${style.slice(0, 80)}`);
+        if (/AlQalamQuran|QURAN_FONT/.test(style) && /fontWeight: '(600|700|800|900|bold)'/.test(style)) offenders.push(`${f}: ${style.slice(0, 80)}`);
       }
     }
     expect(offenders).toEqual([]);

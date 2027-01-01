@@ -54,12 +54,18 @@ describe('bismillahTokens', () => {
 describe('page sizing and labels', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/quran/mushaf.tsx'), 'utf8') as string;
 
-  it('gives a banner the height of a row (two with the Bismillah), from the page font size', () => {
-    expect(src).not.toMatch(/BANNER_PX|BANNER_BISMILLAH_PX/);
+  it('gives a banner the height of a row, with the Bismillah too, from the page font size', () => {
+    expect(src).not.toMatch(/BANNER_PX|BANNER_BISMILLAH_PX|units\[idx\]/);
     expect(src).toContain('const rowH = ROW_EM * fs;');
-    // Each row an equal slot of the page: a banner with the Bismillah takes two.
-    expect(src).toContain('const units = rows.map((_, i) => (bismillahIn(i) ? 2 : 1));');
-    expect(src).toContain('height: units[idx] * slotH');
+    // Each row an equal slot of the page, as printed: a one-line heading is one line.
+    expect(src).toContain('const slots = Math.max(linesPerPage, rows.length);');
+    expect(src).toContain('{ height: slotH, borderColor');
+  });
+
+  it('opens at the start page with every page in the list, so the reader can turn back', () => {
+    expect(src).toContain('Array.from({ length: layout.totalPages }, (_, i) => i + 1)');
+    expect(src).toContain('initialScrollIndex={startPage - 1}');
+    expect(src).toContain('getItemLayout={getItemLayout}');
   });
 
   it('labels a page with the surah it begins in', () => {

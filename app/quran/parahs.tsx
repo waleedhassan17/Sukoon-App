@@ -25,7 +25,8 @@ import Hero, { HeroBackButton } from '@/components/Hero';
 import DirChevron from '@/components/DirChevron';
 import { QuranService, SurahMeta } from '@/lib/quranService';
 import { JUZ_LIST, Juz } from '@/lib/juzData';
-import { getLayout } from '@/lib/mushafService';
+import { quranBoldStyle } from '@/lib/quranBold';
+import { getLayout, paraWords } from '@/lib/mushafService';
 
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? '';
@@ -75,7 +76,7 @@ export default function ParahListScreen() {
           <Text style={styles.numBadgeText}>{item.number}</Text>
         </LinearGradient>
         <View style={styles.cardBody}>
-          <Text style={[styles.cardName, { color: theme.text }]} numberOfLines={1}>{item.name}</Text>
+          <Text style={[styles.cardName, quranBoldStyle(), { color: theme.text }]} numberOfLines={1}>{paraWords(item.number)}</Text>
           <Text style={[styles.cardSub, { color: theme.textSecondary }]} numberOfLines={1}>
             Para {item.number} · Starts {meta?.englishName || `Surah ${item.startSurah}`} {item.startAyah}
           </Text>
@@ -154,7 +155,7 @@ const styles = StyleSheet.create({
   numBadge: { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
   numBadgeText: { color: '#fff', fontSize: 17, fontWeight: '700' },
   cardBody: { flex: 1 },
-  cardName: { fontFamily: 'AlQalamQuran', fontSize: 20, fontWeight: '600', writingDirection: 'rtl', textAlign: 'left', marginBottom: 2 },
+  cardName: { fontFamily: 'AlQalamQuran', fontSize: 20, writingDirection: 'rtl', textAlign: 'left', marginBottom: 2 },
   cardSub: { fontSize: 12, lineHeight: 17 },
   cardRight: { alignItems: 'center', flexDirection: 'row', gap: 4, marginLeft: 8 },
   pageLabel: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
