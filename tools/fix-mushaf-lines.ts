@@ -17,7 +17,9 @@
  * word sequence unchanged, every page with its number of lines).
  *
  * One sign is added where quran.com's word data leaves it out but its verse text, its sajdah
- * list and the printed Mushaf have it: the sajdah sign ۩ of 96:19 (SIGNS_ADDED).
+ * list and the printed Mushaf have it: the sajdah sign ۩ of 96:19 (SIGNS_ADDED). Six rukūʿ
+ * signs are put where its ruku numbers and the print have them (RUKU_ADDED, RUKU_REMOVED), and
+ * one letter back on its word (LETTER_MOVED, 5:7).
  *
  * A few line breaks are wrong in quran.com's lines and ours alike: they are moved to where the
  * printed edition has them (PRINT_BREAKS), one word at a time, checked against scans of the
@@ -57,9 +59,33 @@ const EDITIONS = [
  * Signs quran.com's word list leaves out. 96:19 is a sajdah (wajib in Hanafi fiqh, marked in
  * every Indo-Pak Mushaf): quran.com's verse text ends it with ۩ and its sajdah list has it, but
  * the word data, from which the layouts come, has only the rukūʿ sign. The ۩ goes before the
- * ayah number, after the rukūʿ sign, as at 7:206 and 53:62.
+ * ayah number, after the rukūʿ sign, as at 7:206 and 53:62. The stop signs of 22:18 (ط, before
+ * its ۩, as at 84:21) and 24:17 (ج) are printed over the ayah's circle in the Taj 16-line
+ * Mushaf (its pages 302 and 318) and missing from the word data.
  */
-const SIGNS_ADDED = [{ key: '96:19', sign: '\u06E9' }];
+const SIGNS_ADDED = [
+  { key: '96:19', sign: '\u06E9' },
+  { key: '22:18', sign: '\u0615' },
+  { key: '24:17', sign: '\u06DA' },
+];
+
+/**
+ * A word whose last letter quran.com's Indo-Pak text writes at the start of the next word
+ * (5:7 وَاذۡكُرُوۡ انِعۡمَةَ for وَاذۡكُرُوۡا نِعۡمَةَ): its own Uthmani text, its other fields and
+ * the printed Mushaf have the alif on the first word. Corrected in quran.com's words and in
+ * ours before they are matched, so the check of the text holds.
+ */
+const LETTER_MOVED = [{ key: '5:7', word: 'وَاذْکُرُوْ', next: 'انِعْمَةَ', letter: 'ا' }];
+
+/**
+ * Rukūʿ signs (ع, U+E022) quran.com's word data leaves out (4:33, 6:20, 33:40, 59:17, 95:8,
+ * the end of a surah) or puts at the wrong ayah (56:40 for 56:38). Its verses' ruku numbers
+ * and the printed Mushaf have them at these ayahs. The sign is written on the ayah's last word,
+ * before its number, as everywhere in the source.
+ */
+const RUKU = '\uE022';
+const RUKU_ADDED = ['4:33', '6:20', '33:40', '56:38', '59:17', '95:8'];
+const RUKU_REMOVED = ['56:40'];
 
 /** The first verse of each para in the Indo-Pak Mushaf (named after its first words). */
 const PARA_STARTS = JUZ_LIST.map((j) => `${j.startSurah}:${j.startAyah}`);
@@ -79,6 +105,11 @@ function skeleton(s: string): string {
   return out;
 }
 
+/** A word's first letter with its marks (وَّ of وَّلَا). */
+function headOf(word: string): string {
+  return word.match(/^.[\u064B-\u065F\u0670\u06D6-\u06ED]*/u)?.[0] ?? '';
+}
+
 function fail(msg: string): never {
   console.error(`FAILED: ${msg}`);
   process.exit(1);
@@ -90,6 +121,33 @@ async function fix(ed: (typeof EDITIONS)[number]) {
   const N = layout.totalPages;
   const qc = await qcWords(ed.mushaf, N);
   console.log(`\n${ed.lines}-line: ${N} pages; quran.com mushaf ${ed.mushaf}: ${qc.length} words`);
+
+  // ── 0. A letter written on the wrong word, in both texts ──
+  for (const { key, word, next, letter } of LETTER_MOVED) {
+    const i = qc.findIndex((w, k) => w.key === key && w.text === word && qc[k + 1]?.text === next);
+    if (i >= 0) {
+      qc[i] = { ...qc[i], text: word + letter };
+      qc[i + 1] = { ...qc[i + 1], text: next.slice(letter.length) };
+    }
+    const rows = Object.values(layout.pages).flat().filter((r) => r.t === 'a');
+    const at = rows.findIndex((r) => (r.w || '').split(' ').includes(word));
+    if (at < 0) {
+      if (!rows.some((r) => (r.w || '').split(' ').includes(word + letter))) fail(`${key}: «${word}» not found`);
+      console.log(`  ${key}: «${word + letter}» already whole`);
+      continue;
+    }
+    // The next word is later on the same row or first on the next.
+    const here = (rows[at].w || '').split(' ');
+    const w = here.indexOf(word);
+    const there = w + 1 < here.length ? here : (rows[at + 1].w || '').split(' ');
+    const n = there === here ? w + 1 : there.findIndex(Boolean);
+    if (there[n] !== next) fail(`${key}: «${next}» does not follow «${word}»`);
+    here[w] = word + letter;
+    there[n] = next.slice(letter.length);
+    rows[at].w = here.join(' ');
+    if (there !== here) rows[at + 1].w = there.join(' ');
+    console.log(`  ${key}: «${word}${letter}» «${next.slice(letter.length)}» (the ${letter} moved back)`);
+  }
 
   // ── 1. Our tokens, in reading order ──
   type Tok = { page: number; row: number; text: string; qc: number };
@@ -195,7 +253,13 @@ async function fix(ed: (typeof EDITIONS)[number]) {
     const b = newText.get(order(f.page, f.row));
     const word = skeleton(f.up ?? f.down ?? '');
     if (!a || !b) fail(`p${f.page} r${f.row} (${f.key}): quran.com has no such two lines`);
-    if (f.up && skeleton(b[0]) === word) a.push(b.shift()!);
+    if (f.head) {
+      // Our lines hold the word whole (وَّلَا) or in its two pieces already, both on this line.
+      const h = headOf(b[0]);
+      if (skeleton(h) !== f.head) fail(`p${f.page} r${f.row} (${f.key}): the next line does not start with «${f.head}»`);
+      if (h === b[0]) a.push(b.shift()!);
+      else { a.push(h); b[0] = b[0].slice(h.length); }
+    } else if (f.up && skeleton(b[0]) === word) a.push(b.shift()!);
     else if (f.down && skeleton(a[a.length - 1]) === word) b.unshift(a.pop()!);
     else fail(`p${f.page} r${f.row} (${f.key}): quran.com's lines do not break at «${f.up ?? f.down}»`);
   }
@@ -284,6 +348,18 @@ async function fix(ed: (typeof EDITIONS)[number]) {
     const word = skeleton(f.up ?? f.down ?? '');
     const lastA = skeleton(pa[pa.length - 1]);
     const firstB = skeleton(pb[0]);
+    if (f.head) {
+      // Already: this line ends with the letter alone, and the next starts with the rest (لَا).
+      if (lastA === f.head && skeleton(headOf(pb[0])) !== f.head) { console.log(`  as printed already: ${where}`); continue; }
+      const h = headOf(pb[0]);
+      if (skeleton(h) !== f.head || h === pb[0]) fail(`${where}: the next line does not start with a word that starts with «${f.head}»`);
+      pa.push(h);
+      pb[0] = pb[0].slice(h.length);
+      ra.w = pa.join(' ');
+      rb.w = pb.join(' ');
+      console.log(`  as printed: ${where}, «${h}» up`);
+      continue;
+    }
     if (f.up) {
       if (lastA === word && firstB !== word) { console.log(`  as printed already: ${where}`); continue; }
       if (firstB !== word) fail(`${where}: the next line does not start with «${f.up}»`);
@@ -331,8 +407,10 @@ async function fix(ed: (typeof EDITIONS)[number]) {
     if (!end) fail(`${key}: ayah number not found`);
     const row = layout.pages[String(end.page)][end.row];
     const parts = (row.w || '').split(' ');
-    const at = parts.lastIndexOf(end.text);
+    let at = parts.lastIndexOf(end.text);
     if (at < 1) fail(`${key}: ayah number not in its row`);
+    // A stop sign goes before the ayah's sajdah sign (ؕ ۩ ٢١ in 84:21).
+    if (sign !== '\u06E9' && parts[at - 1] === '\u06E9') at--;
     if (parts[at - 1] === sign) {
       console.log(`  ${key}: ${sign} already there (p${end.page} r${end.row + 1})`);
     } else {
@@ -340,6 +418,38 @@ async function fix(ed: (typeof EDITIONS)[number]) {
       row.w = parts.join(' ');
       console.log(`  ${key}: ${sign} added before the ayah number (p${end.page} r${end.row + 1})`);
     }
+  }
+
+  // ── 10. Rukūʿ signs: on the last word of their ayah, before its number ──
+  const lastWord = (key: string) => {
+    const end = toks.find((t) => qc[t.qc].key === key && qc[t.qc].type === 'end' && /^[\u0660-\u0669]+$/.test(t.text));
+    if (!end) fail(`${key}: ayah number not found`);
+    const row = layout.pages[String(end.page)][end.row];
+    const parts = (row.w || '').split(' ');
+    let at = parts.lastIndexOf(end.text) - 1;
+    while (at >= 0 && !parts[at].replace(/[\u200B-\u200F\uFEFF]/g, '')) at--; // ﻿﻿ before a number
+    if (at < 0) fail(`${key}: no word before the ayah number in its row`);
+    return { row, parts, at, where: `p${end.page} r${end.row + 1}` };
+  };
+  for (const key of RUKU_ADDED) {
+    const { row, parts, at, where } = lastWord(key);
+    if (parts[at].includes(RUKU)) {
+      console.log(`  ${key}: ع already there (${where})`);
+      continue;
+    }
+    parts[at] = parts[at].replace(/(\u200F*)$/, `${RUKU}$1`); // before the RLM that ends the word
+    row.w = parts.join(' ');
+    console.log(`  ${key}: ع added (${where})`);
+  }
+  for (const key of RUKU_REMOVED) {
+    const { row, parts, at, where } = lastWord(key);
+    if (!parts[at].includes(RUKU)) {
+      console.log(`  ${key}: no ع (${where})`);
+      continue;
+    }
+    parts[at] = parts[at].replace(RUKU, '');
+    row.w = parts.join(' ');
+    console.log(`  ${key}: ع removed (${where})`);
   }
 
   if (WRITE) {

@@ -7,18 +7,23 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { JUZ_LIST } from '../lib/juzData';
+import { printedLine } from '../lib/indoPak';
 import {
   ayahSkeleton,
   getLayout,
   getPageRows,
   headerText,
   pageTokens,
+  buildPageSurahMap,
+  headerSurahs,
   paraName,
+  paraWords,
   surahHeaderName,
 } from '../lib/mushafService';
 
 const read = (p: string) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
-const MARKS = /[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F\u2060\uFEFF\uE000-\uF8FF]/;
+// Marks a header leaves out (the standing alif U+0670 stays, as printed: سبحٰن).
+const MARKS = /[\u0610-\u061A\u0640\u064B-\u065F\u06D6-\u06ED\u200B-\u200F\u2060\uFEFF\uE000-\uF8FF]/;
 
 describe('page header', () => {
   it("names each para by its opening words in the Mushaf's text, without marks", () => {
@@ -27,6 +32,18 @@ describe('page header', () => {
     expect(paraName(12)).toBe('وما من دآبة'); // دَآ بَّةٍ, written in pieces, is one word here
     expect(paraName(16)).toBe('قال الم');
     expect(paraName(30)).toBe('عم');
+    // The standing alif is printed in the header as in the text.
+    expect(paraName(5)).toBe('والمحصنٰت');
+    expect(paraName(15)).toBe('سبحٰن الذى');
+    expect(paraName(29)).toBe('تبٰرك الذى');
+    expect(paraName(9)).toBe('قال الملا');
+    expect(paraName(6)).toBe('لا يحب الله');
+    // The para list shows the same words with their marks, from the Mushaf, never typed.
+    for (const j of [3, 12, 15, 30]) {
+      expect(headerText(paraWords(j)).replace(/ (?=[^ ]*$)/, (m) => (j === 12 ? '' : m))).toBe(paraName(j));
+      expect(paraWords(j)).toMatch(/[\u064B-\u0652]/); // with its vowels
+    }
+    expect(paraName(28)).toBe('قد سمع الله');
     for (const j of JUZ_LIST) {
       const name = paraName(j.number);
       expect(name).not.toMatch(MARKS);
@@ -41,6 +58,12 @@ describe('page header', () => {
     expect(surahHeaderName('سُورَةُ \u0627\u0653لِ عِمۡرَانَ')).toBe('آل عمران'); // madda as a mark
     expect(surahHeaderName('سُورَةُ \u0671\u0653لِ عِمۡرَانَ')).toBe('آل عمران');
     expect(surahHeaderName(undefined)).toBe('');
+    // No hamza seat on an alif, as a Pakistani Mushaf writes the names.
+    expect(surahHeaderName('سُورَةُ ٱلۡأَنۡعَامِ')).toBe('الانعام');
+    expect(surahHeaderName('سُورَةُ سَبَإٍ')).toBe('سبا');
+    expect(surahHeaderName('سُورَةُ إِبۡرَاهِيمَ')).toBe('ابراهيم');
+    expect(surahHeaderName('سُورَةُ ٱلرَّحۡمَٰنِ')).toBe('الرحمٰن');
+    expect(surahHeaderName('سُورَةُ ٱلشُّورَىٰ')).toBe('الشورى');
     expect(headerText('تِلۡكَ الرُّسُلُ​ؕ')).toBe('تلك الرسل');
   });
 
@@ -54,6 +77,26 @@ describe('page header', () => {
     expect(page).toBeGreaterThan(para);
     expect(surah).toBeGreaterThan(page);
     expect(src).toMatch(/printHeader: \{[^}]*direction: 'ltr'/);
+  });
+
+  it('leaves the hizb sign ۞ out of a page line, as printed (the reader still draws it)', () => {
+    const l16 = getLayout(16);
+    const first = pageTokens(l16, 38)[0];
+    expect(first[0]).toEqual({ kind: 'sign', text: '\u06DE' }); // quran.com's text opens para 3 with it
+    expect(printedLine(first).some((t) => t.text.includes('\u06DE'))).toBe(false);
+    expect(printedLine(first).length).toBe(first.length - 1);
+    const metrics = JSON.parse(read('assets/mushaf/metrics.json'));
+    expect(metrics.signs['\u06DE']).toHaveLength(5);
+  });
+
+  it('names every surah that begins on the page, else the one it continues', () => {
+    const l15 = getLayout(15);
+    const l16 = getLayout(16);
+    expect(headerSurahs(l15, 603, buildPageSurahMap(l15))).toEqual([95, 96]); // التين ٩٥ العلق ٩٦
+    expect(headerSurahs(l15, 106, buildPageSurahMap(l15))).toEqual([5]); // المآئدة, not النساء
+    expect(headerSurahs(l16, 547, buildPageSurahMap(l16))).toEqual([109, 110, 111, 112]);
+    expect(headerSurahs(l16, 45, buildPageSurahMap(l16))).toEqual([3]);
+    expect(headerSurahs(l16, 38, buildPageSurahMap(l16))).toEqual([2]);
   });
 });
 

@@ -63,6 +63,15 @@ export function bannerHasBismillah(rows: MushafRow[], i: number): boolean {
 }
 
 /**
+ * The surahs a page's header names, as printed: every surah that begins on the page (التين ٩٥
+ * العلق ٩٦), else the one the page continues.
+ */
+export function headerSurahs(layout: MushafLayout, pageNumber: number, pageSurahMap: Record<number, number>): number[] {
+  const starts = getPageRows(layout, pageNumber).filter((r) => r.t === 's' && r.n).map((r) => r.n!);
+  return starts.length ? starts : [pageSurahMap[pageNumber]];
+}
+
+/**
  * Map every page → the surah it begins in: the surah of its first line, carried over from the
  * page before unless the page opens with a banner (p45 of the 16-line edition opens with the
  * end of Al-Baqarah, so it is Al-Baqarah's even though Aal-i-Imraan begins on it).
@@ -145,6 +154,9 @@ function surahStarts(layout: MushafLayout): Map<number, number> {
  * just before the number (the ayah-end stop, the rukūʿ ع, ۩) is the ayah's; the hizb sign ۞
  * after a number opens the next one. Al-Fatiha's first ayah is its Bismillah. Memoised.
  */
+/** وَ, وَّ or فَ at the end of a line: the start of the next line's first word. */
+const LINE_END_PREFIX = /^[\u0648\u0641][\u064E\u0651]*$/;
+
 export function surahAyahs(surah: number, lines = 16): MushafAyah[] {
   const layout = getLayout(lines);
   const key = `${layout.linesPerPage}:${surah}`;
@@ -166,14 +178,19 @@ export function surahAyahs(surah: number, lines = 16): MushafAyah[] {
           continue;
         }
         if (!inSurah || r.t !== 'a') continue;
-        for (const t of toks[i]) {
+        toks[i].forEach((t, j) => {
+          const prev = tokens[tokens.length - 1];
           if (t.kind === 'ayah') {
             ayahs.push({ n: t.n, tokens });
             tokens = [];
+          } else if (j === 0 && t.kind === 'word' && prev?.kind === 'word' && LINE_END_PREFIX.test(prev.text)) {
+            // The 16-line print breaks its line inside a word (وَ | يُعَذِّبُ 3:129, وَّ | لَا 2:254);
+            // in flowing text it is one word, written whole.
+            tokens[tokens.length - 1] = { kind: 'word', text: prev.text + t.text };
           } else {
             tokens.push(t);
           }
-        }
+        });
       }
     }
   }
@@ -204,9 +221,18 @@ export function indoPakAyahTexts(surah: number): string[] {
  */
 export function ayahSkeleton(text: string): string {
   return text
-    // ٮ is a hamza seat when a hamza is written on it (تَطۡمَٮِٕنُّ, like ئ), else a ى written
-    // without its tail inside a word (مَوۡلٰٮنَا for مَوْلَىٰنَا).
-    .replace(/\u066E(?=[\u064B-\u0653\u0656-\u065F\u0670]*[\u0654\u0655])/g, '')
+    // The ي the Uthmani text marks silent after إ (أَفَإِي۟ن, مَلَإِي۟هِ): the Indo-Pak writes a
+    // hamza seat there (اَفَا۟ٮِٕنۡ, مَلَا۟ئِهٖ). Its other silent letters (أُو۟لَـٰٓئِكَ) both write.
+    .replace(/(?<=\u0625[\u064B-\u0653\u0670]*)\u064A(?=[\u064B-\u0653\u0670]*\u06DF)/g, '')
+    // The small noon the Uthmani text writes on a tatweel inside a word (نُـۨجِى, 21:88) is a noon
+    // (the Indo-Pak نُـنۡجِى); elsewhere (اۨلۡحَقُّ) it is a tanween's, which neither text counts.
+    .replace(/\u0640\u06E8/g, '\u0646')
+    // A hamza seat, like ئ and ؤ: ٮ with a hamza written on it, or after a tatweel (تَطۡمَٮِٕنُّ,
+    // الۡخٰطِٮـِٕيۡنَ); ى, ی or ي straight before ٕ or ٴ (امۡرِىٴٍ, وَاِيۡتَآىِٕ), not after a tatweel,
+    // where it is the ي of the word (الّٰٓـىٴِ); و before ٴ (اللُّـؤۡلُـوٴِ). ٮ without a hamza is a
+    // ى written without its tail inside a word (مَوۡلٰٮنَا for مَوْلَىٰنَا).
+    .replace(/\u066E(?=\u0640*[\u064B-\u0653\u0656-\u065F\u0670]*[\u0654\u0655])/g, '')
+    .replace(/(?<!\u0640)[\u0649\u064A\u06CC\u066E](?=[\u0655\u0674])|\u0648(?=[\u0655\u0674])/g, '')
     .replace(/\u066E/g, '\u064A')
     .replace(/[\u06A9\u06AA\u06AB]/g, '\u0643')
     .replace(/[\u0649\u06CC\u06D0\u06D2\u06D3]/g, '\u064A')
@@ -233,7 +259,7 @@ function ayahNumberText(n: number): string {
 /**
  * Signs that mark the Mushaf's divisions, not the words: the rukūʿ ع (U+E022) closing a section
  * and the hizb ۞ opening a quarter. A quote leaves them out, and keeps a stop sign written
- * together with one (ؕ with ع, ten times).
+ * together with one (ؕ with ع, eleven times).
  */
 const MUSHAF_MARKS = new Set(['\uE022', '\u06DE']);
 
@@ -297,43 +323,54 @@ export function bismillahTokens(): QuranToken[] {
 }
 
 /**
- * Arabic for a page's header, without marks, as a Mushaf prints it there (البقرة, تلك الرسل,
- * آل عمران): vowels, marks, stop signs, the Mushaf's own symbols and formatting characters
- * dropped, and alif wasla written as alif. A madda or hamza written as a mark on its letter
- * (ا + ٓ) is first joined to it (آ), so it stays.
+ * Arabic for a page's header, without vowels, as a Pakistani Mushaf prints it there (البقرة,
+ * تلك الرسل, آل عمران, سبحٰن الذى): vowels, marks, stop signs, the Mushaf's own symbols and
+ * formatting characters dropped; alif wasla, and an alif carrying a hamza (الأنعام, سبإ),
+ * written as alif. The standing alif stays (it is a letter there: سبحٰن, تبٰرك). A madda
+ * written as a mark on its letter (ا + ٓ) is first joined to it (آ), so it stays.
  */
 export function headerText(text: string): string {
   return text
     .replace(/\u0671/g, '\u0627')
     .normalize('NFC')
-    .replace(/[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u2060\uFEFF\uE000-\uF8FF]/g, '')
+    .replace(/[\u0623\u0625]/g, '\u0627')
+    .replace(/[\u0610-\u061A\u0640\u064B-\u065F\u06D6-\u06ED\u08D3-\u08FF\u200B-\u200F\u2060\uFEFF\uE000-\uF8FF]/g, '')
+    // Not on the name of Allah (the font's ligature, الله) or a final ى (الشورٰى is printed الشورى),
+    // nor standing alone once its tatweel is gone.
+    .replace(/\u0644\u0644\u0670\u0647/g, '\u0644\u0644\u0647')
+    .replace(/\u0649\u0670/g, '\u0649')
+    .replace(/(^|\s)\u0670+/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-const paraNames = new Map<number, string>();
-
 /**
- * A para's name, as its page header prints it: its opening words in the Mushaf's own text,
- * without marks (تلك الرسل). As many words as the para's traditional name has (lib/juzData);
- * the first para is named after Al-Baqarah's first word, الٓمّٓ, as it is in print.
+ * A para's opening words as the Mushaf writes them (تِلۡكَ الرُّسُلُ): as many as the para's
+ * traditional name has (lib/juzData); the first para is named after Al-Baqarah's first word,
+ * الٓمّٓ, as it is in print.
  */
-export function paraName(juz: number): string {
-  const hit = paraNames.get(juz);
-  if (hit != null) return hit;
+function paraTokens(juz: number): QuranToken[] {
   const j = JUZ_LIST[juz - 1];
-  if (!j) return '';
+  if (!j) return [];
   const [surah, ayah] = juz === 1 ? [2, 1] : [j.startSurah, j.startAyah];
   const words = j.name.trim().split(/\s+/).length;
   const tokens = surahAyahs(surah).find((a) => a.n === ayah)?.tokens || [];
-  const name = headerText(
-    tokens
-      .filter((t) => t.kind === 'word')
-      .slice(0, words)
-      // A word written in pieces (دَآ بَّةٍ) is one word in a header.
-      .map((t) => t.text.replace(/ /g, ''))
-      .join(' '),
-  );
+  return tokens.filter((t) => t.kind === 'word').slice(0, words);
+}
+
+/** A para's name with its marks, as the Mushaf writes its opening words (the para list). */
+export function paraWords(juz: number): string {
+  return tokensText(paraTokens(juz));
+}
+
+const paraNames = new Map<number, string>();
+
+/** A para's name, as its page header prints it: its opening words without marks (تلك الرسل). */
+export function paraName(juz: number): string {
+  const hit = paraNames.get(juz);
+  if (hit != null) return hit;
+  // A word written in pieces (دَآ بَّةٍ) is one word in a header.
+  const name = headerText(paraTokens(juz).map((t) => t.text.replace(/ /g, '')).join(' '));
   paraNames.set(juz, name);
   return name;
 }

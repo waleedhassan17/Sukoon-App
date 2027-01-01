@@ -5,7 +5,7 @@
  * change and the metrics were not measured again.
  */
 import { createHash } from 'crypto';
-import { tokenizeIndoPak, type SplitWords } from '../lib/indoPak';
+import { printedLine, tokenizeIndoPak, type SplitWords } from '../lib/indoPak';
 
 export type TokenRow = [page: number, tokens: [kind: string, text: string][]];
 
@@ -19,7 +19,8 @@ export function mushafTokenRows(layout: LayoutLike, split: SplitWords): TokenRow
   for (let p = 1; p <= layout.totalPages; p++) {
     for (const r of layout.pages[String(p)] || []) {
       if (r.t !== 'a') continue;
-      rows.push([p, tokenizeIndoPak(r.w || '', split).map((t) => [t.kind[0], t.text] as [string, string])]);
+      // As the page draws it (components/quran/QuranLine via app/quran/mushaf.tsx): no ۞.
+      rows.push([p, printedLine(tokenizeIndoPak(r.w || '', split)).map((t) => [t.kind[0], t.text] as [string, string])]);
     }
   }
   return rows;

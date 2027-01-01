@@ -11,6 +11,7 @@ import {
   ayahNumberOfText,
   bismillahTokens,
   indoPakAyahTexts,
+  splitWordSet,
   surahAyahs,
   tokensText,
 } from '../lib/mushafService';
@@ -77,6 +78,26 @@ describe('ayahs read off the Mushaf pages', () => {
       for (const a of surahAyahs(s)) expect(flat(tokenizeIndoPak(tokensText(a.tokens)))).toBe(flat(a.tokens));
     }
     expect(indoPakAyahTexts(112).length).toBe(5);
+  });
+
+  it('tokenizes every ayah back to the same tokens, words in pieces kept whole', () => {
+    // A quote, the Daily Ayah and the widget keep an ayah as tokensText (jazm as U+0652) and
+    // tokenize it again; the split-word list is in the source's spelling (U+06E1).
+    const wrong: string[] = [];
+    for (let s = 1; s <= 114; s++) {
+      for (const a of surahAyahs(s)) {
+        const again = tokenizeIndoPak(tokensText(a.tokens), splitWordSet());
+        if (JSON.stringify(again) !== JSON.stringify(a.tokens)) wrong.push(`${s}:${a.n}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('keeps a sign written after a word with its own marks (12:108 قف with ؔ over it)', () => {
+    const a = surahAyahs(12).find((x) => x.n === 108)!;
+    const i = a.tokens.findIndex((t) => t.kind === 'sign' && t.text.includes('\uE01E'));
+    expect(a.tokens[i].text).toBe('\uE01E\u0614');
+    expect(a.tokens[i - 1].text).not.toContain('\u0614');
   });
 });
 

@@ -2,6 +2,8 @@
  * Builds assets/content/daily-ayahs.json from tools/daily-ayah-refs.txt.
  *
  *   npx sucrase-node tools/build-daily-ayahs.ts      (needs /usr/bin/python3 with Pillow+raqm)
+ *   npx sucrase-node tools/build-daily-ayahs.ts --offline   (the Arabic and widths only, from the
+ *                                                  bundled Mushaf; names and translations kept)
  *
  * Quran text is never typed by hand: every verse comes verbatim from the same
  * sources the in-app reader shows (lib/quranService.ts):
@@ -162,25 +164,34 @@ async function main() {
     seen.add(k);
   }
 
-  const meta = await surahMeta();
-  for (const r of refs) {
-    const m = meta.get(r.surah);
-    if (!m || r.ayah < 1 || r.ayah > m.count) {
-      throw new Error(`daily-ayah-refs.txt:${r.line}: ${r.surah}:${r.ayah} does not exist`);
+  let fetched: Fetched[] = new Array(refs.length);
+  if (process.argv.includes('--offline')) {
+    // The Arabic and its widths again (the Mushaf text or the tokenizer changed), the names and
+    // translations as the file has them: only for the same list of verses.
+    const old: DailyAyahFile = JSON.parse(fs.readFileSync(OUT, 'utf8'));
+    const keys = (xs: { surah: number; ayah: number }[]) => xs.map((x) => `${x.surah}:${x.ayah}`).join(',');
+    if (keys(old.ayahs) !== keys(refs)) throw new Error('--offline: daily-ayah-refs.txt is not the list in the file');
+    fetched = old.ayahs.map(({ widths: _widths, ...a }) => ({ ...a, arabic: ayahQuote(a.surah, a.ayah) || '' }));
+    if (fetched.some((a) => !a.arabic)) throw new Error('--offline: an ayah is missing from the Mushaf');
+  } else {
+    const meta = await surahMeta();
+    for (const r of refs) {
+      const m = meta.get(r.surah);
+      if (!m || r.ayah < 1 || r.ayah > m.count) {
+        throw new Error(`daily-ayah-refs.txt:${r.line}: ${r.surah}:${r.ayah} does not exist`);
+      }
     }
+    let next = 0;
+    const worker = async () => {
+      while (next < refs.length) {
+        const i = next++;
+        fetched[i] = await fetchAyah(refs[i], meta.get(refs[i].surah)!.name);
+        process.stdout.write('.');
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    process.stdout.write('\n');
   }
-
-  const fetched: Fetched[] = new Array(refs.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < refs.length) {
-      const i = next++;
-      fetched[i] = await fetchAyah(refs[i], meta.get(refs[i].surah)!.name);
-      process.stdout.write('.');
-    }
-  };
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  process.stdout.write('\n');
   const ayahs = withWidths(fetched);
 
   let review: DailyAyahFile['review'] = { by: null, at: null };

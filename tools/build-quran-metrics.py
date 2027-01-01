@@ -38,6 +38,7 @@ OUT = os.path.join(ROOT, 'assets/mushaf/metrics.json')
 GAP = 0.25        # least gap between two tokens
 SIGN_PAD = 0.06   # room on each side of a sign's ink
 SIGN_SCALE = 1.3  # signs are drawn this much larger than the text (the font's are mark-sized)
+FLOWING_SIGNS = ['\u06DE']  # measured though no page line has it (see main)
 MARKER = 1.0      # width of the ayah-number box
 SPACE = 0.099     # AlQalamQuran's space
 DOT = 0.278       # AlQalamQuran's full stop, the invisible left padding (it doesn't join)
@@ -131,6 +132,11 @@ def main():
                     for ch in text:
                         if ch not in signs:
                             signs[ch] = letter_ink(' ' + ch) if ch in CLIP_SIGNS else ink(' ' + ch)
+    # Signs only the flowing text draws (components/quran/QuranText): the hizb sign ۞, which a
+    # printed page leaves out (lib/indoPak printedLine) but the reader shows.
+    for ch in FLOWING_SIGNS:
+        if ch not in signs:
+            signs[ch] = ink(' ' + ch)
 
     room = GAP / 2
     pads = {}

@@ -86,7 +86,44 @@ function isSign(ch: string): boolean {
 export type SplitWords = ReadonlySet<string>;
 
 const MARK_START = /^[\u0614\u064B-\u0657\u0670\u06DC\u06DF\u06E1\u06E2\u06E4\u06E6\u06E8\u06EB\u06ED\uE003\uE004]/;
-const maxPieces = new WeakMap<SplitWords, number>();
+
+const SIGNS = new RegExp(`[${String.fromCharCode(...SIGN_CHARS)}]`, 'g');
+
+/**
+ * A split word's form for lookup: the source's jazm or the Pakistani one match alike, and a
+ * sign written on its last piece (مُّفۡتَـرً ىؕ) or after a space, as a quote writes it
+ * (مُّفۡتَـرً ى ؕ), is no part of it.
+ */
+const splitKey = (pieces: string): string =>
+  pieces.replace(FORMATTING, '').replace(SIGNS, '').replace(/\u06E1/g, '\u0652');
+
+/**
+ * A list of split words as looked up: keyed by `splitKey`, so text that has been through
+ * `indoPakWord` (a quote, the Daily Ayah, the widget) finds its words as the Mushaf's lines do.
+ * quran.com counts signs written after a word as part of it (بِهٰذَ ا ۖ ق, اللّٰهِ قفؔ): an entry
+ * ends before its first piece that is a sign, as the tokenizer places signs itself.
+ */
+interface SplitIndex { keys: Set<string>; max: number }
+const splitIndexes = new WeakMap<SplitWords, SplitIndex>();
+
+function splitIndex(splitWords: SplitWords): SplitIndex {
+  let index = splitIndexes.get(splitWords);
+  if (!index) {
+    const keys = new Set<string>();
+    let max = 1;
+    splitWords.forEach((w) => {
+      const pieces = w.split(' ');
+      const signAt = pieces.findIndex((p, i) => i > 0 && isSign(p));
+      if (signAt > 0) pieces.length = signAt; // بِهٰذَ ا ۖ ق (24:16): the word is بِهٰذَ ا
+      if (pieces.length < 2) return;
+      keys.add(splitKey(pieces.join(' ')));
+      max = Math.max(max, pieces.length);
+    });
+    index = { keys, max };
+    splitIndexes.set(splitWords, index);
+  }
+  return index;
+}
 
 /** A zero-width space between two letters: what follows it starts the next word. */
 const ZWSP_BEFORE_LETTER = /\u200B(?=[\u0621-\u063A\u0641-\u064A\u0671-\u06D3])/;
@@ -126,16 +163,14 @@ function wordsOf(text: string, splitWords?: SplitWords): string[] {
 
 function splitWordsOf(parts: string[], splitWords?: SplitWords): string[] {
   if (!splitWords || splitWords.size === 0) return parts;
-  let max = maxPieces.get(splitWords);
-  if (max == null) {
-    max = 1;
-    splitWords.forEach((w) => { max = Math.max(max!, w.split(' ').length); });
-    maxPieces.set(splitWords, max);
-  }
+  const { keys, max } = splitIndex(splitWords);
   const out: string[] = [];
   for (let i = 0; i < parts.length; i++) {
     let k = Math.min(max, parts.length - i);
-    for (; k > 1; k--) if (splitWords.has(parts.slice(i, i + k).join(' '))) break;
+    for (; k > 1; k--) {
+      const span = parts.slice(i, i + k);
+      if (!span.slice(1).some((p) => isSign(p)) && keys.has(splitKey(span.join(' ')))) break;
+    }
     let word = parts[i];
     for (let j = 1; j < k; j++) word += (MARK_START.test(parts[i + j]) ? '' : ' ') + parts[i + j];
     out.push(word);
@@ -223,7 +258,7 @@ export function tokenizeIndoPak(text: string, splitWords?: SplitWords): QuranTok
           // ء ۚ َ in the source): it belongs to the word, before the sign.
           (out[out.length - 1] as { text: string }).text += indoPakWord(ch);
         } else {
-          sign += ch; // written on a sign standing alone (12:108: قف with ؔ): drawn with it
+          sign += ch; // written on a sign standing alone (12:108: قف with ؔ over it): drawn with it
         }
       } else {
         flushSign();
@@ -235,6 +270,17 @@ export function tokenizeIndoPak(text: string, splitWords?: SplitWords): QuranTok
   }
   return out;
 }
+
+/**
+ * A Mushaf page's line as printed: without the hizb sign ۞. quran.com's text opens each quarter
+ * with it; the printed Pakistani Mushaf names the quarter in its margin instead, and draws
+ * nothing in the line (تِلۡكَ الرُّسُلُ opens para 3 with no sign before it).
+ */
+export function printedLine(tokens: QuranToken[]): QuranToken[] {
+  return tokens.some(isHizb) ? tokens.filter((t) => !isHizb(t)) : tokens;
+}
+
+const isHizb = (t: QuranToken): boolean => t.kind === 'sign' && t.text === '\u06DE';
 
 /** The words of a text as one string: what a plain-text surface can show (no signs, no numbers). */
 export function indoPakPlainWords(text: string, splitWords?: SplitWords): string {

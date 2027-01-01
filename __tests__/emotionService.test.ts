@@ -6,6 +6,7 @@ import {
   localFallbackAnalyze,
   normalizeText,
   parseApiResponse,
+  hasAyahNumber,
   parseAyah,
   TOTAL_BUDGET_MS,
 } from '../lib/emotionService';
@@ -107,6 +108,16 @@ describe('parseApiResponse', () => {
   it('skips verses without a surah number', () => {
     const r = parseApiResponse({ ...GOOD_PAYLOAD, verses: [{ surah_name: 'x' }, GOOD_PAYLOAD.verses[1]] })!;
     expect(r.verses).toHaveLength(1);
+  });
+
+  it('never fills in ayah 1 for a verse sent without an ayah number', () => {
+    for (const ayah of [undefined, 'abc', 0]) {
+      const r = parseApiResponse({ ...GOOD_PAYLOAD, verses: [{ surah_number: 2, surah_name: 'Al-Baqarah', ayah }] })!;
+      expect(r.verses[0].arabic).toBe('');
+    }
+    expect(hasAyahNumber(286)).toBe(true);
+    expect(hasAyahNumber('5-6')).toBe(true);
+    expect(hasAyahNumber('')).toBe(false);
   });
 });
 

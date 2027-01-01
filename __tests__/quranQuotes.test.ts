@@ -5,7 +5,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import { ayahQuote, ayahSkeleton, mushafQuote, surahAyahs, tokensText } from '../lib/mushafService';
+import { ayahNumberOfText, ayahQuote, ayahSkeleton, mushafQuote, surahAyahs, tokensText } from '../lib/mushafService';
 import { verseArabic } from '../lib/emotionService';
 import { withMushafText, type SavedVerse } from '../contexts/SavedVersesContext';
 import { arabicLength } from '../lib/shareCard';
@@ -69,7 +69,7 @@ describe('mushafQuote', () => {
         }
       }
     }
-    expect(stacked).toBe(10);
+    expect(stacked).toBe(11); // with 4:33 and 56:38 (tools/fix-mushaf-lines.ts RUKU_ADDED), not 56:40
   });
 });
 
@@ -98,6 +98,21 @@ describe('verses from the guidance API', () => {
   });
 });
 
+describe('quotes in the Uthmani spelling', () => {
+  // Ayahs whose Uthmani spelling differs from the Indo-Pak in more than marks: a silent ي (أَفَإِي۟ن),
+  // a small noon for a noon (نُـۨجِى), hamza seats (امۡرِىٴٍ for ٱمۡرِئٍ). quran.com's own text.
+  const spellings = require('./fixtures/uthmani-spellings.json') as { verses: Record<string, string> };
+
+  it('find the Mushaf\'s text of the ayah', () => {
+    const wrong = Object.entries(spellings.verses).filter(([key, text]) => {
+      const [s, a] = key.split(':').map(Number);
+      return mushafQuote(s, text, a) !== ayahQuote(s, a) || ayahNumberOfText(s, text) !== a;
+    });
+    expect(wrong.map(([k]) => k)).toEqual([]);
+    expect(Object.keys(spellings.verses)).toHaveLength(19);
+  });
+});
+
 describe('bookmarks saved in another spelling', () => {
   const saved = (ayah: number, arabic: string): SavedVerse => ({ surah: 1, ayah, arabic, english: '', savedAt: 1 });
 
@@ -111,6 +126,12 @@ describe('bookmarks saved in another spelling', () => {
     const src = read('contexts/SavedVersesContext.tsx');
     expect(src).toMatch(/InteractionManager\.runAfterInteractions\(\(\) => \{\s*const quoted = withMushafText\(latest\.current\)/);
     expect(src).toMatch(/if \(text === TEXT_VERSION\) return;/);
+  });
+
+  it('run again on bookmarks restored from the cloud', () => {
+    const src = read('lib/dataSyncService.ts');
+    expect(src).toMatch(/setItem\('sukoon_saved_verses', JSON\.stringify\(cloudVerses\.verses\)\);[\s\S]{0,300}removeItem\('sukoon_saved_verses_text'\)/);
+    expect(read('contexts/SavedVersesContext.tsx')).toContain("const TEXT_KEY = 'sukoon_saved_verses_text';");
   });
 });
 

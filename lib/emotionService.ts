@@ -188,6 +188,13 @@ export function parseAyah(raw: unknown): { start: number; label?: string } {
   return isRange ? { start, label: str.replace(/\s+/g, '') } : { start };
 }
 
+/** Whether the API gave an ayah number at all (parseAyah falls back to 1 when it did not). */
+export function hasAyahNumber(raw: unknown): boolean {
+  if (typeof raw === 'number') return Number.isFinite(raw) && raw >= 1;
+  const m = /^(\d+)/.exec(String(raw ?? '').trim());
+  return !!m && parseInt(m[1], 10) >= 1;
+}
+
 /**
  * A recommended verse's Arabic as the Mushaf writes it: the words the API sent (any spelling),
  * found in the bundled Indo-Pak text of that ayah or ayah range, signs and all; the whole ayah
@@ -222,7 +229,10 @@ export function parseApiResponse(data: any): Omit<AnalysisResult, 'source' | 'fa
         surah,
         ayah: start,
         ayahLabel: label,
-        arabic: verseArabic(surah, start, label, String(v.arabic || '')),
+        // Without an ayah number the Mushaf has nothing to look up: never ayah 1 in its place.
+        arabic: hasAyahNumber(v.ayah)
+          ? verseArabic(surah, start, label, String(v.arabic || ''))
+          : String(v.arabic || '').replace(/[۟۠]/g, ''),
         english: String(v.english || ''),
         urdu: v.urdu || '',
         surahName: String(v.surah_name || ''),

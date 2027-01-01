@@ -635,6 +635,9 @@ export const DataSyncService = {
       const cloudVerses = await this.pullFromCloud<{ verses: any[] }>(SYNC_DOMAINS.SAVED_AYAHS, 'all');
       if (cloudVerses?.verses) {
         await AsyncStorage.setItem('sukoon_saved_verses', JSON.stringify(cloudVerses.verses));
+        // Restored bookmarks may hold an older text: the app puts the Mushaf's in at its next
+        // start (contexts/SavedVersesContext, once per text version).
+        await AsyncStorage.removeItem('sukoon_saved_verses_text');
         restored++;
       }
 

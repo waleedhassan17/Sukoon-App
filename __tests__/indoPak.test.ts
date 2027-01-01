@@ -109,16 +109,18 @@ describe.each(layouts)('%i-line text: every character classified', (_, layout) =
 
 describe('the two layouts', () => {
   it('hold the same text: same words, signs and ayah numbers in the same order', () => {
-    // Compared piece by piece: the 16-line edition breaks a line inside وَيُعَذِّبُ (3:129), so
-    // there its وَ ends one line while the 15-line keeps وَ يُعَذِّبُ together.
+    // Words compared by their letters and marks alone: the 16-line edition breaks a line inside
+    // a word three times (وَ | يُعَذِّبُ 3:129, وَّ | لَا 2:254, وَ | لَا 2:255), the 15-line not.
     const stream = (layout: Layout) =>
-      lines(layout).flatMap((l) =>
-        tokenizeIndoPak(l, split).flatMap((t) => (t.kind === 'word' ? t.text.split(' ') : [t.text]).map((x) => `${t.kind}:${x}`)),
-      );
+      lines(layout)
+        .flatMap((l) => tokenizeIndoPak(l, split).map((t) => (t.kind === 'word' ? t.text.replace(/ /g, '') : `|${t.kind}:${t.text}|`)))
+        .join('');
     const a = stream(layout15 as Layout);
     const b = stream(layout16 as Layout);
-    expect(a.length).toBe(b.length);
-    expect(a.findIndex((t, i) => t !== b[i])).toBe(-1);
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    expect([i, a.slice(i, i + 20)]).toEqual([a.length, '']);
+    expect(b.length).toBe(a.length);
   });
 });
 

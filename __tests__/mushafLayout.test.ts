@@ -138,7 +138,11 @@ describe('line breaks as printed (tools/printBreaks.ts)', () => {
     const a = (rows[f.row - 1].w || '').split(' ').filter(Boolean);
     const b = (rows[f.row].w || '').split(' ').filter(Boolean);
     const word = letters(f.up ?? f.down ?? '');
-    if (f.up) {
+    if (f.head) {
+      // The line ends with the first letter of the next line's first word, alone.
+      expect(letters(a[a.length - 1])).toBe(f.head);
+      expect(letters(b[0]).startsWith(f.head)).toBe(false);
+    } else if (f.up) {
       expect(letters(a[a.length - 1])).toBe(word);
       expect(letters(b[0])).not.toBe(word);
     } else {
@@ -147,15 +151,16 @@ describe('line breaks as printed (tools/printBreaks.ts)', () => {
     }
   });
 
-  it.each(editions)('%i-line: a line ends with a detached وَ or فَ only where the print does (16-line 3:129)', (lines, layout) => {
+  it.each(editions)('%i-line: a line ends with a detached وَ or فَ only where the print does (16-line 2:254, 2:255, 3:129)', (lines, layout) => {
     const ends: string[] = [];
     for (let p = 1; p <= layout.totalPages; p++) {
       layout.pages[String(p)].forEach((r, i) => {
         if (r.t !== 'a') return;
         const parts = (r.w || '').split(' ').filter(Boolean);
-        if (/^[\u0648\u0641]\u064E?$/.test(parts[parts.length - 1])) ends.push(`p${p} r${i + 1}`);
+        if (/^[\u0648\u0641][\u064E\u0651]*$/.test(parts[parts.length - 1])) ends.push(`p${p} r${i + 1}`);
       });
     }
-    expect(ends).toEqual(lines === 16 ? ['p60 r8'] : []);
+    // 2:254 وَّ | لَا and 2:255 وَ | لَا (PRINT_BREAKS head), 3:129 وَ | يُعَذِّبُ.
+    expect(ends).toEqual(lines === 16 ? ['p38 r7', 'p38 r12', 'p60 r8'] : []);
   });
 });
